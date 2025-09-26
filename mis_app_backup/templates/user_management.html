@@ -1,0 +1,502 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}User Management - Django MIS{% endblock %}
+
+{% block styles %}
+<style>
+.user-management-container {
+    padding: 2rem;
+}
+
+.user-card {
+    transition: transform 0.2s ease-in-out;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+.user-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.user-type-badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.stats-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.btn-group-actions {
+    gap: 0.5rem;
+}
+
+.search-container {
+    position: relative;
+    margin-bottom: 2rem;
+}
+
+.user-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 1.2rem;
+    background-color: var(--avatar-color);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="user-management-container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-people me-2"></i>User Management</h2>
+            <p class="text-muted">Manage user accounts, roles, and permissions</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createUserModal">
+            <i class="bi bi-person-plus me-2"></i>Add New User
+        </button>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stats-card text-center">
+                <h3 id="totalUsers">{{ users.count }}</h3>
+                <p class="mb-0">Total Users</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card text-center">
+                <h3 id="adminUsers">{{ users|dictsort:"user_type"|dictsortreversed:"user_type"|slice:":1"|length }}</h3>
+                <p class="mb-0">Administrators</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card text-center">
+                <h3 id="activeUsers">{{ users|length }}</h3>
+                <p class="mb-0">Active Users</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card text-center">
+                <h3 id="newUsersThisMonth">0</h3>
+                <p class="mb-0">New This Month</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="search-container">
+                <input type="text" class="form-control" id="userSearch" placeholder="Search users by name, email, or username...">
+                <i class="bi bi-search position-absolute" style="right: 12px; top: 12px; color: #6c757d;"></i>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <select class="form-select" id="userTypeFilter">
+                <option value="">All User Types</option>
+                <option value="Admin">Administrators</option>
+                <option value="Moderator">Moderators</option>
+                <option value="Uploader">Data Uploaders</option>
+                <option value="User">Regular Users</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover" id="usersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>User</th>
+                            <th>Email</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Joined</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        {% for user in users %}
+                        <tr data-user-type="{{ user.user_type }}" data-user-status="{% if user.is_active %}active{% else %}inactive{% endif %}">
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="user-avatar me-3" style="background-color: {% cycle '#007bff' '#28a745' '#ffc107' '#dc3545' '#17a2b8' %}">
+                                        {{ user.username.0|upper }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold">{{ user.first_name }} {{ user.last_name }}</div>
+                                        <small class="text-muted">@{{ user.username }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                <span class="badge user-type-badge {% if user.user_type == 'Admin' %}bg-danger{% elif user.user_type == 'Moderator' %}bg-warning{% elif user.user_type == 'Uploader' %}bg-info{% else %}bg-secondary{% endif %}">
+                                    {{ user.user_type }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if user.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {% if user.is_active %}Active{% else %}Inactive{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                {% if user.last_login %}
+                                    {{ user.last_login|date:"M d, Y H:i" }}
+                                {% else %}
+                                    <span class="text-muted">Never</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.date_joined|date:"M d, Y" }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm btn-group-actions" role="group">
+                                    <button class="btn btn-outline-primary btn-edit-user" 
+                                            data-user-id="{{ user.id }}" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#editUserModal">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    {% if user.id != request.user.id %}
+                                    <button class="btn btn-outline-danger btn-delete-user" 
+                                            data-user-id="{{ user.id }}" 
+                                            data-username="{{ user.username }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4">
+                                <div class="text-muted">
+                                    <i class="bi bi-person-x fs-1 mb-2 d-block"></i>
+                                    No users found
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="createUserForm">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="createFirstName" class="form-label">First Name</label>
+                            <input type="text" class="form-control" id="createFirstName" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="createLastName" class="form-label">Last Name</label>
+                            <input type="text" class="form-control" id="createLastName" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="createUsername" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="createUsername" required>
+                        <div class="form-text">Must be unique and contain only letters, numbers, and underscores</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="createEmail" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="createEmail" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="createPassword" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="createPassword" required>
+                        <div class="form-text">Minimum 8 characters with at least one letter and one number</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="createUserType" class="form-label">User Type</label>
+                        <select class="form-select" id="createUserType" required>
+                            <option value="User">Regular User</option>
+                            <option value="Uploader">Data Uploader</option>
+                            <option value="Moderator">Moderator</option>
+                            <option value="Admin">Administrator</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="createIsActive" checked>
+                        <label class="form-check-label" for="createIsActive">
+                            Active account
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <span class="spinner-border spinner-border-sm me-2 d-none" id="createUserSpinner"></span>
+                        Create User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit User</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="editUserForm">
+                <div class="modal-body">
+                    <input type="hidden" id="editUserId">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="editFirstName" class="form-label">First Name</label>
+                            <input type="text" class="form-control" id="editFirstName" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="editLastName" class="form-label">Last Name</label>
+                            <input type="text" class="form-control" id="editLastName" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editEmail" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="editEmail" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editUserType" class="form-label">User Type</label>
+                        <select class="form-select" id="editUserType" required>
+                            <option value="User">Regular User</option>
+                            <option value="Uploader">Data Uploader</option>
+                            <option value="Moderator">Moderator</option>
+                            <option value="Admin">Administrator</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="editIsActive">
+                        <label class="form-check-label" for="editIsActive">
+                            Active account
+                        </label>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                        <label for="editPassword" class="form-label">New Password (optional)</label>
+                        <input type="password" class="form-control" id="editPassword">
+                        <div class="form-text">Leave blank to keep current password</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <span class="spinner-border spinner-border-sm me-2 d-none" id="editUserSpinner"></span>
+                        Update User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Search functionality
+    $('#userSearch').on('input', function() {
+        const searchTerm = $(this).val().toLowerCase();
+        filterUsers();
+    });
+    
+    // User type filter
+    $('#userTypeFilter').on('change', function() {
+        filterUsers();
+    });
+    
+    function filterUsers() {
+        const searchTerm = $('#userSearch').val().toLowerCase();
+        const typeFilter = $('#userTypeFilter').val();
+        
+        $('#usersTableBody tr').each(function() {
+            const $row = $(this);
+            const text = $row.text().toLowerCase();
+            const userType = $row.data('user-type');
+            
+            const matchesSearch = searchTerm === '' || text.includes(searchTerm);
+            const matchesType = typeFilter === '' || userType === typeFilter;
+            
+            $row.toggle(matchesSearch && matchesType);
+        });
+    }
+    
+    // Create user form submission
+    $('#createUserForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const $spinner = $('#createUserSpinner');
+        const $submitBtn = $(this).find('button[type="submit"]');
+        
+        $spinner.removeClass('d-none');
+        $submitBtn.prop('disabled', true);
+        
+        const formData = {
+            first_name: $('#createFirstName').val(),
+            last_name: $('#createLastName').val(),
+            username: $('#createUsername').val(),
+            email: $('#createEmail').val(),
+            password: $('#createPassword').val(),
+            user_type: $('#createUserType').val(),
+            is_active: $('#createIsActive').is(':checked')
+        };
+        
+        $.ajax({
+            url: '/api/users/',
+            method: 'POST',
+            data: JSON.stringify(formData),
+            contentType: 'application/json',
+            success: function(response) {
+                showToast('User created successfully', 'success');
+                $('#createUserModal').modal('hide');
+                location.reload(); // Refresh the page to show new user
+            },
+            error: function(xhr) {
+                const errorMsg = xhr.responseJSON?.error || 'Failed to create user';
+                showToast(errorMsg, 'danger');
+            },
+            complete: function() {
+                $spinner.addClass('d-none');
+                $submitBtn.prop('disabled', false);
+            }
+        });
+    });
+    
+    // Edit user button click
+    $('.btn-edit-user').on('click', function() {
+        const userId = $(this).data('user-id');
+        loadUserForEdit(userId);
+    });
+    
+    function loadUserForEdit(userId) {
+        $.ajax({
+            url: `/api/users/${userId}/`,
+            method: 'GET',
+            success: function(user) {
+                $('#editUserId').val(user.id);
+                $('#editFirstName').val(user.first_name);
+                $('#editLastName').val(user.last_name);
+                $('#editEmail').val(user.email);
+                $('#editUserType').val(user.user_type);
+                $('#editIsActive').prop('checked', user.is_active);
+                $('#editPassword').val(''); // Clear password field
+            },
+            error: function() {
+                showToast('Failed to load user details', 'danger');
+            }
+        });
+    }
+    
+    // Edit user form submission
+    $('#editUserForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const $spinner = $('#editUserSpinner');
+        const $submitBtn = $(this).find('button[type="submit"]');
+        const userId = $('#editUserId').val();
+        
+        $spinner.removeClass('d-none');
+        $submitBtn.prop('disabled', true);
+        
+        const formData = {
+            first_name: $('#editFirstName').val(),
+            last_name: $('#editLastName').val(),
+            email: $('#editEmail').val(),
+            user_type: $('#editUserType').val(),
+            is_active: $('#editIsActive').is(':checked')
+        };
+        
+        // Only include password if it's provided
+        const password = $('#editPassword').val();
+        if (password) {
+            formData.password = password;
+        }
+        
+        $.ajax({
+            url: `/api/users/${userId}/`,
+            method: 'PATCH',
+            data: JSON.stringify(formData),
+            contentType: 'application/json',
+            success: function(response) {
+                showToast('User updated successfully', 'success');
+                $('#editUserModal').modal('hide');
+                location.reload(); // Refresh the page to show updates
+            },
+            error: function(xhr) {
+                const errorMsg = xhr.responseJSON?.error || 'Failed to update user';
+                showToast(errorMsg, 'danger');
+            },
+            complete: function() {
+                $spinner.addClass('d-none');
+                $submitBtn.prop('disabled', false);
+            }
+        });
+    });
+    
+    // Delete user button click
+    $('.btn-delete-user').on('click', function() {
+        const userId = $(this).data('user-id');
+        const username = $(this).data('username');
+        
+        if (confirm(`Are you sure you want to delete user "${username}"? This action cannot be undone.`)) {
+            deleteUser(userId);
+        }
+    });
+    
+    function deleteUser(userId) {
+        $.ajax({
+            url: `/api/users/${userId}/`,
+            method: 'DELETE',
+            success: function() {
+                showToast('User deleted successfully', 'success');
+                location.reload(); // Refresh the page
+            },
+            error: function() {
+                showToast('Failed to delete user', 'danger');
+            }
+        });
+    }
+    
+    // Clear form when modals are hidden
+    $('#createUserModal').on('hidden.bs.modal', function() {
+        $('#createUserForm')[0].reset();
+    });
+    
+    $('#editUserModal').on('hidden.bs.modal', function() {
+        $('#editUserForm')[0].reset();
+    });
+});
+</script>
+{% endblock %}
