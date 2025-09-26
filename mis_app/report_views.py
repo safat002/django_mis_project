@@ -47,7 +47,8 @@ def _is_numeric_sqla_type(sqla_type):
 @login_required(login_url='mis_app:login')
 def report_builder_view(request):
     """
-    Enhanced report builder with sharing and permissions, aligned with your plan.
+    Enhanced report builder with sharing and permissions.
+    (FIXED to remove unsupported 'nin' lookup)
     """
     # --- Report fetching logic ---
     if request.user.is_admin_level():
@@ -65,13 +66,21 @@ def report_builder_view(request):
         connections = ExternalConnection.objects.filter(is_active=True).order_by('nickname')
     else:
         shared_connection_permissions = PermissionManager.get_user_permissions(request.user, 'connection')
-        shared_connection_ids = [key.split(':')[1] for key, level in shared_connection_permissions.items() if level != 'none']
+        shared_connection_ids = [
+            key.split(':')[1] for key, level in shared_connection_permissions.items() if level != 'none'
+        ]
+
+        # *** THIS IS THE FIX ***
+        # Define the condition for the internal DB that should be hidden.
+        # We want to exclude a row IF (it is internal) AND (its ID is NOT IN the shared list).
+        # We use ~Q() for negation instead of __nin.
+        internal_db_to_hide = Q(is_internal=True) & ~Q(id__in=shared_connection_ids)
+
         connections = ExternalConnection.objects.filter(
             Q(is_active=True) & (Q(owner=request.user) | Q(id__in=shared_connection_ids))
-        ).exclude(is_internal=True, id__nin=shared_connection_ids).distinct().order_by('nickname')
+        ).exclude(internal_db_to_hide).distinct().order_by('nickname')
 
-    # *** THIS IS THE FIX FOR THE JSON.PARSE ERROR ***
-    # Fetch all defined joins and convert them to a JSON string for the template.
+
     all_joins = list(ConnectionJoin.objects.values('left_table', 'left_column', 'right_table', 'right_column'))
     
     context = {
@@ -79,7 +88,7 @@ def report_builder_view(request):
         'connections': connections,
         'can_create_reports': True,
         'can_share_reports': request.user.user_type in ['Admin', 'Moderator'],
-        'all_joins_json': json.dumps(all_joins) # Pass the JSON string to the template
+        'all_joins_json': json.dumps(all_joins)
     }
 
     return render(request, 'report_builder.html', context)

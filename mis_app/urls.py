@@ -43,6 +43,7 @@ urlpatterns = [
     # New user management URLs
     path('api/users/', views.users_api, name='api_users'),
     path('api/users/<uuid:user_id>/', views.user_detail_api, name='api_user_detail'),
+    path('api/users/<uuid:user_id>/permissions/manage/', views.manage_user_database_permission_api, name='api_manage_user_database_permission'),
     path('api/users/bulk-action/', views.bulk_user_actions_api, name='bulk_user_action'),
     path('api/theme/switch/', views.switch_theme_api, name='switch_theme'),
     path('api/database/set-default/', views.set_default_database_api, name='set_default_database'),

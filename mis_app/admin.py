@@ -11,7 +11,7 @@ from django.utils.safestring import mark_safe
 import json
 
 from .models import (
-    User, UserGroup, ExternalConnection, GroupPermission,
+    User, UserGroup, ExternalConnection, GroupPermission, UserPermission, GroupMembership,
     SavedReport, ReportShare, Dashboard, DashboardShare,
     Widget, Notification, ExportHistory, CleanedDataSource,
     DrillDownPath, ConnectionJoin, CanvasLayout,
@@ -306,7 +306,13 @@ class DashboardShareInline(admin.TabularInline):
     extra = 0
 
 
+class UserPermissionInline(admin.TabularInline):
+    model = UserPermission
+    fk_name = "user"
+    extra = 0
+
 # Update existing admins to include inlines
+UserAdmin.inlines = [UserPermissionInline]
 UserGroupAdmin.inlines = [GroupPermissionInline]
 DashboardAdmin.inlines = [WidgetInline, DashboardShareInline]
 SavedReportAdmin.inlines = [ReportShareInline]
@@ -323,3 +329,5 @@ admin.site.register(DashboardShare)
 admin.site.register(DrillDownPath)
 admin.site.register(CanvasLayout)
 admin.site.register(DashboardDataContext)
+admin.site.register(UserPermission)
+admin.site.register(GroupMembership)

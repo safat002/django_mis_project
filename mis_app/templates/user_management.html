@@ -823,6 +823,7 @@ function editUser(userId) {
         .then(data => {
             if (data.success) {
                 populateEditUserModal(data.user);
+                loadUserDatabasePermissions(userId, data.user.direct_permissions || []);
                 new bootstrap.Modal(document.getElementById('editUserModal')).show();
             } else {
                 showError('Failed to load user: ' + data.error);
@@ -830,6 +831,170 @@ function editUser(userId) {
         })
         .catch(err => handleApiError('load user', err))
         .finally(hideLoading);
+}
+
+async function loadUserDatabasePermissions(userId, userPermissions) {
+    const container = document.getElementById('user-db-permissions-accordion-container');
+    container.innerHTML = `<div class="text-center p-4"><div class="spinner-border spinner-border-sm"></div><span class="ms-2">Loading...</span></div>`;
+
+    try {
+        const response = await fetch("{% url 'mis_app:api_connections' %}");
+        if (!response.ok) throw new Error('Failed to fetch connections.');
+        const connections = await response.json();
+
+        if (connections.length === 0) {
+            container.innerHTML = `<div class="text-center text-muted p-4">No database connections have been configured yet.</div>`;
+            return;
+        }
+
+        const accordionHtml = connections.map((conn) => {
+            const hasConnPerm = userPermissions.some(p => p.resource_type === 'connection' && p.resource_id === conn.id);
+            return `
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="user-heading-${conn.id}">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#user-collapse-${conn.id}" aria-expanded="false">
+                            <i class="fas fa-database me-2"></i> ${conn.nickname}
+                        </button>
+                    </h2>
+                    <div id="user-collapse-${conn.id}" class="accordion-collapse collapse" data-connection-id="${conn.id}">
+                        <div class="accordion-body">
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input user-permission-toggle" type="checkbox" role="switch" id="user-conn-perm-${conn.id}"
+                                       data-user-id="${userId}" data-resource-type="connection"
+                                       data-resource-id="${conn.id}" data-resource-name="*"
+                                       ${hasConnPerm ? 'checked' : ''}>
+                                <label class="form-check-label" for="user-conn-perm-${conn.id}"><strong>Allow access to this entire connection</strong></label>
+                            </div>
+                            <hr>
+                            <h6 class="text-muted small">TABLE-LEVEL PERMISSIONS</h6>
+                            <div class="user-table-list-container" style="max-height: 200px; overflow-y: auto;">
+                                <div class="text-center p-2 text-muted small">Click to expand and load tables...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        container.innerHTML = `<div class="accordion" id="userDbPermissionsAccordion">${accordionHtml}</div>`;
+        
+        const accordionElement = document.getElementById('userDbPermissionsAccordion');
+        if (accordionElement) {
+            accordionElement.addEventListener('show.bs.collapse', function(event) {
+                const collapseElement = event.target;
+                const connectionId = collapseElement.dataset.connectionId;
+                if (connectionId) {
+                    loadTablesForUserConnection(collapseElement, userId, connectionId, userPermissions);
+                }
+            });
+        }
+
+        container.querySelectorAll('.user-permission-toggle').forEach(toggle => {
+            toggle.addEventListener('change', handleUserPermissionChange);
+        });
+
+    } catch (error) {
+        console.error("Error loading user DB permissions:", error);
+        container.innerHTML = `<div class="alert alert-danger">Failed to load permissions. Please try again.</div>`;
+    }
+}
+
+async function loadTablesForUserConnection(accordionCollapseEl, userId, connectionId, userPermissions) {
+    const tableContainer = accordionCollapseEl.querySelector('.user-table-list-container');
+    if (!tableContainer || tableContainer.dataset.loaded === 'true') return;
+    
+    tableContainer.innerHTML = `<div class="text-center p-3"><div class="spinner-border spinner-border-sm me-2"></div>Loading tables...</div>`;
+    tableContainer.dataset.loaded = 'true';
+
+    try {
+        const url = `{% url 'mis_app:api_get_all_connection_tables' '00000000-0000-0000-0000-000000000000' %}`.replace('00000000-0000-0000-0000-000000000000', connectionId);
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Server failed to return tables.');
+        const data = await response.json();
+
+        if (data.success && data.tables && data.tables.length > 0) {
+            const tableHtml = data.tables.map(tableName => {
+                const hasTablePerm = userPermissions.some(p => 
+                    p.resource_type === 'table' && 
+                    p.resource_id === connectionId && 
+                    p.resource_name === tableName
+                );
+                const tableId = `user-table-perm-${connectionId}-${tableName.replace(/[^a-zA-Z0-9]/g, '-')}`;
+                
+                return `
+                    <div class="form-check mb-2">
+                        <input class="form-check-input user-permission-toggle" type="checkbox"
+                               id="${tableId}"
+                               data-user-id="${userId}" 
+                               data-resource-type="table"
+                               data-resource-id="${connectionId}" 
+                               data-resource-name="${tableName}"
+                               ${hasTablePerm ? 'checked' : ''}>
+                        <label class="form-check-label" for="${tableId}">
+                            <i class="fas fa-table me-2 text-muted"></i>${tableName}
+                        </label>
+                    </div>
+                `;
+            }).join('');
+            
+            tableContainer.innerHTML = tableHtml;
+            
+            tableContainer.querySelectorAll('.user-permission-toggle').forEach(toggle => {
+                toggle.addEventListener('change', handleUserPermissionChange);
+            });
+        } else {
+            tableContainer.innerHTML = `<div class="text-center text-muted p-3">
+                <i class="fas fa-info-circle me-2"></i>
+                ${data.error || 'No tables found in this connection.'}
+            </div>`;
+        }
+
+    } catch (error) {
+        console.error(`Error loading tables for ${connectionId}:`, error);
+        tableContainer.innerHTML = `<div class="text-center text-danger p-3">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            Error loading tables: ${error.message}
+        </div>`;
+    }
+}
+
+function handleUserPermissionChange(event) {
+    const toggle = event.target;
+    const payload = {
+        grant: toggle.checked,
+        resource_type: toggle.dataset.resourceType,
+        resource_id: toggle.dataset.resourceId,
+        resource_name: toggle.dataset.resourceName,
+    };
+    const userId = toggle.dataset.userId;
+    const url = `{% url 'mis_app:api_manage_user_database_permission' '00000000-0000-0000-0000-000000000000' %}`.replace('00000000-0000-0000-0000-000000000000', userId);
+    
+    toggle.disabled = true;
+
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showSuccess(data.message, 1500);
+        } else {
+            showError(data.error || 'Failed to update permission.');
+            toggle.checked = !toggle.checked;
+        }
+    })
+    .catch(err => {
+        showError('An unexpected error occurred.');
+        toggle.checked = !toggle.checked;
+    })
+    .finally(() => {
+        toggle.disabled = false;
+    });
 }
 
 function populateEditUserModal(user) {

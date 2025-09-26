@@ -632,6 +632,8 @@ class Notification(models.Model):
     action_url = models.URLField(blank=True)
     action_text = models.CharField(max_length=50, blank=True)
     metadata = models.JSONField(default=dict, blank=True)
+    related_object_type = models.CharField(max_length=50, blank=True, null=True)
+    related_object_id = models.CharField(max_length=255, blank=True, null=True)
     
     # Metadata
     created_at = models.DateTimeField(auto_now_add=True)

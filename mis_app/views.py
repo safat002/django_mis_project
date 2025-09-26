@@ -1207,6 +1207,55 @@ def manage_group_database_permission_api(request, group_id):
         logger.error(f"Error managing group permission for group {group_id}: {e}", exc_info=True)
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
+@login_required
+@user_management_required
+@require_POST
+def manage_user_database_permission_api(request, user_id):
+    """
+    API to grant or revoke database/table permissions for a user.
+    """
+    try:
+        user = get_object_or_404(User, id=user_id)
+        data = json.loads(request.body)
+
+        resource_type = data.get('resource_type') # 'connection' or 'table'
+        resource_id = data.get('resource_id')     # The UUID of the connection
+        resource_name = data.get('resource_name') # The table name, or '*' for the connection itself
+        grant = data.get('grant', False)          # True to grant, false to revoke
+
+        if not all([resource_type, resource_id, resource_name]):
+            return JsonResponse({'success': False, 'error': 'Missing required parameters.'}, status=400)
+
+        if grant:
+            perm, created = UserPermission.objects.update_or_create(
+                user=user,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                resource_name=resource_name,
+                defaults={
+                    'permission_level': 'view',
+                    'granted_by': request.user
+                }
+            )
+            message = 'Permission granted.'
+        else:
+            deleted_count, _ = UserPermission.objects.filter(
+                user=user,
+                resource_type=resource_type,
+                resource_id=resource_id,
+                resource_name=resource_name
+            ).delete()
+            message = 'Permission revoked.' if deleted_count > 0 else 'Permission not found.'
+
+        # Clear user permission cache
+        PermissionManager.clear_user_cache(user.id)
+
+        return JsonResponse({'success': True, 'message': message})
+
+    except Exception as e:
+        logger.error(f"Error managing user permission for user {user_id}: {e}", exc_info=True)
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
 # =============================================================================
 # THEME AND SETTINGS API ENDPOINTS (New)
 # =============================================================================
@@ -1387,6 +1436,8 @@ def execute_report_api(request):
             'error': 'An error occurred while executing the report. Please try again.'
         }, status=500)
 
+from .services.permissions import get_accessible_connections
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def connections_api(request):
@@ -1395,10 +1446,7 @@ def connections_api(request):
     (FIXED VERSION with proper form error handling)
     """
     if request.method == 'GET':
-        # Your existing GET logic is fine and remains here
-        connections = ExternalConnection.objects.filter(
-             Q(owner=request.user) | Q(is_internal=True)
-        )
+        connections = get_accessible_connections(request.user)
         data = []
         for conn in connections:
             data.append({

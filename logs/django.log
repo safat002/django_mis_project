@@ -27154,3 +27154,326 @@ INFO 2025-09-26 09:43:00,549 autoreload 19996 19856 Watching for file changes wi
 INFO 2025-09-26 09:51:31,459 apps 14952 14956 MIS app signals loaded successfully
 INFO 2025-09-26 09:51:32,155 apps 15232 15236 MIS app signals loaded successfully
 INFO 2025-09-26 09:51:32,190 autoreload 15232 15236 Watching for file changes with StatReloader
+INFO 2025-09-26 10:37:06,144 apps 18132 16792 MIS app signals loaded successfully
+INFO 2025-09-26 10:37:06,789 apps 20292 16788 MIS app signals loaded successfully
+INFO 2025-09-26 10:37:06,799 autoreload 20292 16788 Watching for file changes with StatReloader
+INFO 2025-09-26 10:37:13,275 basehttp 20292 7048 "GET / HTTP/1.1" 302 0
+INFO 2025-09-26 10:37:13,302 basehttp 20292 7048 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 10:37:13,338 basehttp 20292 7048 "GET /static/js/toast-notifications.js HTTP/1.1" 304 0
+WARNING 2025-09-26 10:37:13,476 log 20292 7048 Not Found: /favicon.ico
+WARNING 2025-09-26 10:37:13,478 basehttp 20292 7048 "GET /favicon.ico HTTP/1.1" 404 21015
+INFO 2025-09-26 10:37:18,196 basehttp 20292 7048 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 10:37:18,215 basehttp 20292 7048 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 10:37:18,290 log 20292 7048 Not Found: /favicon.ico
+WARNING 2025-09-26 10:37:18,290 basehttp 20292 7048 "GET /favicon.ico HTTP/1.1" 404 21015
+INFO 2025-09-26 10:37:29,711 basehttp 20292 7048 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 10:37:29,723 basehttp 20292 7048 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 10:37:29,806 log 20292 7048 Not Found: /favicon.ico
+WARNING 2025-09-26 10:37:29,807 basehttp 20292 7048 "GET /favicon.ico HTTP/1.1" 404 21015
+INFO 2025-09-26 10:37:33,356 basehttp 20292 7048 "GET /report-builder/ HTTP/1.1" 200 58590
+INFO 2025-09-26 10:37:33,379 basehttp 20292 7048 "GET /static/css/report_builder.css HTTP/1.1" 304 0
+INFO 2025-09-26 10:37:33,379 basehttp 20292 6456 "GET /static/js/report_builder_django.js HTTP/1.1" 304 0
+INFO 2025-09-26 10:37:36,908 basehttp 20292 6456 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 10:37:37,867 basehttp 20292 6456 "GET /data-management/ HTTP/1.1" 200 35698
+INFO 2025-09-26 10:37:37,890 basehttp 20292 6456 "GET /static/js/data_management.js HTTP/1.1" 304 0
+INFO 2025-09-26 10:37:37,919 basehttp 20292 6456 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 10:37:39,742 basehttp 20292 6456 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 10:37:41,205 basehttp 20292 6456 "GET /dashboard-management/ HTTP/1.1" 200 34385
+INFO 2025-09-26 10:38:01,790 basehttp 20292 13992 "GET / HTTP/1.1" 302 0
+INFO 2025-09-26 10:38:01,804 basehttp 20292 13992 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 10:38:01,850 basehttp 20292 13992 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 10:38:01,924 log 20292 13992 Not Found: /favicon.ico
+WARNING 2025-09-26 10:38:01,925 basehttp 20292 13992 "GET /favicon.ico HTTP/1.1" 404 21015
+INFO 2025-09-26 10:38:03,917 basehttp 20292 15912 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 10:38:03,935 basehttp 20292 15912 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 10:38:04,055 log 20292 15912 Not Found: /favicon.ico
+WARNING 2025-09-26 10:38:04,055 basehttp 20292 15912 "GET /favicon.ico HTTP/1.1" 404 21015
+INFO 2025-09-26 10:38:05,631 basehttp 20292 15912 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 10:38:05,658 basehttp 20292 15912 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 10:38:05,663 basehttp 20292 3544 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 10:38:05,698 basehttp 20292 3544 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 10:38:11,716 basehttp 20292 3544 "GET /home/ HTTP/1.1" 200 34607
+ERROR 2025-09-26 10:38:12,785 log 20292 3544 Internal Server Error: /report-builder/
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\contrib\auth\decorators.py", line 23, in _wrapper_view
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py", line 71, in report_builder_view
+    ).exclude(is_internal=True, id__nin=shared_connection_ids).distinct().order_by('nickname')
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\query.py", line 1444, in exclude
+    return self._filter_or_exclude(True, args, kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\query.py", line 1454, in _filter_or_exclude
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\query.py", line 1459, in _filter_or_exclude_inplace
+    self._query.add_q(~Q(*args, **kwargs))
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\sql\query.py", line 1545, in add_q
+    clause, _ = self._add_q(q_object, self.used_aliases)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\sql\query.py", line 1576, in _add_q
+    child_clause, needed_inner = self.build_filter(
+                                 ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\sql\query.py", line 1491, in build_filter
+    condition = self.build_lookup(lookups, col, value)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\sql\query.py", line 1312, in build_lookup
+    lhs = self.try_transform(lhs, lookup_name)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\sql\query.py", line 1356, in try_transform
+    raise FieldError(
+django.core.exceptions.FieldError: Unsupported lookup 'nin' for UUIDField or join on the field not permitted, perhaps you meant in?
+ERROR 2025-09-26 10:38:12,789 basehttp 20292 3544 "GET /report-builder/ HTTP/1.1" 500 119401
+INFO 2025-09-26 10:38:57,009 basehttp 20292 6456 "GET /user-management/ HTTP/1.1" 200 147539
+INFO 2025-09-26 10:44:19,707 autoreload 20292 16788 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 10:44:20,993 apps 8368 5892 MIS app signals loaded successfully
+INFO 2025-09-26 10:44:21,032 autoreload 8368 5892 Watching for file changes with StatReloader
+INFO 2025-09-26 10:44:28,305 basehttp 8368 10524 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 10:44:28,321 basehttp 8368 10524 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 10:44:28,394 log 8368 10524 Not Found: /favicon.ico
+WARNING 2025-09-26 10:44:28,395 basehttp 8368 10524 "GET /favicon.ico HTTP/1.1" 404 21015
+INFO 2025-09-26 10:44:30,005 basehttp 8368 10524 "GET /report-builder/ HTTP/1.1" 200 58031
+INFO 2025-09-26 10:44:30,045 basehttp 8368 10524 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 10:44:30,080 basehttp 8368 19212 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 10:44:30,092 basehttp 8368 12956 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 10:44:30,114 basehttp 8368 9564 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 10:46:07,977 basehttp 8368 12956 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 10:46:09,845 basehttp 8368 12956 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 10:46:09,938 basehttp 8368 12956 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 10:46:11,644 basehttp 8368 12956 "GET /home/ HTTP/1.1" 200 34607
+WARNING 2025-09-26 10:46:13,543 log 8368 12956 Forbidden (Permission denied): /database-management/
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\contrib\auth\decorators.py", line 23, in _wrapper_view
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\contrib\auth\decorators.py", line 23, in _wrapper_view
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py", line 285, in _wrapped_view
+    raise PermissionDenied("You don't have permission to manage databases")
+django.core.exceptions.PermissionDenied: You don't have permission to manage databases
+WARNING 2025-09-26 10:46:13,559 basehttp 8368 12956 "GET /database-management/ HTTP/1.1" 403 135
+INFO 2025-09-26 11:16:07,713 autoreload 8368 5892 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\admin.py changed, reloading.
+INFO 2025-09-26 11:16:09,784 autoreload 13980 7068 Watching for file changes with StatReloader
+INFO 2025-09-26 11:17:28,828 autoreload 13980 7068 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\admin.py changed, reloading.
+INFO 2025-09-26 11:17:30,437 apps 9864 10028 MIS app signals loaded successfully
+INFO 2025-09-26 11:17:30,465 autoreload 9864 10028 Watching for file changes with StatReloader
+INFO 2025-09-26 11:17:38,185 apps 9844 11884 MIS app signals loaded successfully
+INFO 2025-09-26 11:18:04,588 autoreload 9864 10028 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\django_mis_project\settings.py changed, reloading.
+INFO 2025-09-26 11:18:06,301 apps 20292 6644 MIS app signals loaded successfully
+INFO 2025-09-26 11:18:06,338 autoreload 20292 6644 Watching for file changes with StatReloader
+INFO 2025-09-26 11:18:15,975 apps 21408 21292 MIS app signals loaded successfully
+INFO 2025-09-26 11:18:18,581 signals 21408 21292 User created: testuser
+ERROR 2025-09-26 11:18:18,582 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:18,865 signals 21408 21292 User created: adminuser
+ERROR 2025-09-26 11:18:18,865 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:18,867 signals 21408 21292 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:18:18,869 signals 21408 21292 Background tasks not available for connection testing
+INFO 2025-09-26 11:18:19,185 signals 21408 21292 User created: testuser
+ERROR 2025-09-26 11:18:19,187 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:19,500 signals 21408 21292 User created: adminuser
+ERROR 2025-09-26 11:18:19,500 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:19,501 signals 21408 21292 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:18:19,503 signals 21408 21292 Background tasks not available for connection testing
+INFO 2025-09-26 11:18:19,783 signals 21408 21292 User created: testuser
+ERROR 2025-09-26 11:18:19,783 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:20,098 signals 21408 21292 User created: adminuser
+ERROR 2025-09-26 11:18:20,098 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:20,098 signals 21408 21292 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:18:20,107 signals 21408 21292 Background tasks not available for connection testing
+INFO 2025-09-26 11:18:20,368 signals 21408 21292 User created: testuser
+ERROR 2025-09-26 11:18:20,368 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:20,679 signals 21408 21292 User created: adminuser
+ERROR 2025-09-26 11:18:20,679 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:20,679 signals 21408 21292 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:18:20,679 signals 21408 21292 Background tasks not available for connection testing
+INFO 2025-09-26 11:18:20,994 signals 21408 21292 User created: testviewer
+ERROR 2025-09-26 11:18:20,999 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:21,316 signals 21408 21292 User created: adminuser
+ERROR 2025-09-26 11:18:21,316 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:21,321 signals 21408 21292 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:18:21,324 signals 21408 21292 Background tasks not available for connection testing
+INFO 2025-09-26 11:18:21,658 signals 21408 21292 User created: testviewer
+ERROR 2025-09-26 11:18:21,660 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:21,983 signals 21408 21292 User created: adminuser
+ERROR 2025-09-26 11:18:21,983 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:21,983 signals 21408 21292 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:18:21,983 signals 21408 21292 Background tasks not available for connection testing
+INFO 2025-09-26 11:18:22,300 signals 21408 21292 User created: testviewer
+ERROR 2025-09-26 11:18:22,300 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:22,603 signals 21408 21292 User created: adminuser
+ERROR 2025-09-26 11:18:22,603 notification_service 21408 21292 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:18:22,603 signals 21408 21292 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:18:22,603 signals 21408 21292 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:14,656 autoreload 20292 6644 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\__init__.py changed, reloading.
+INFO 2025-09-26 11:19:16,473 apps 21008 22212 MIS app signals loaded successfully
+INFO 2025-09-26 11:19:16,495 autoreload 21008 22212 Watching for file changes with StatReloader
+INFO 2025-09-26 11:19:21,323 apps 20596 7300 MIS app signals loaded successfully
+INFO 2025-09-26 11:19:23,400 signals 20596 7300 User created: testuser
+ERROR 2025-09-26 11:19:23,400 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:23,686 signals 20596 7300 User created: adminuser
+ERROR 2025-09-26 11:19:23,686 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:23,688 signals 20596 7300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:19:23,688 signals 20596 7300 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:23,974 signals 20596 7300 User created: testuser
+ERROR 2025-09-26 11:19:23,975 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:24,234 signals 20596 7300 User created: adminuser
+ERROR 2025-09-26 11:19:24,235 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:24,236 signals 20596 7300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:19:24,238 signals 20596 7300 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:24,510 signals 20596 7300 User created: testuser
+ERROR 2025-09-26 11:19:24,510 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:24,764 signals 20596 7300 User created: adminuser
+ERROR 2025-09-26 11:19:24,764 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:24,764 signals 20596 7300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:19:24,764 signals 20596 7300 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:25,095 signals 20596 7300 User created: testuser
+ERROR 2025-09-26 11:19:25,095 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:25,358 signals 20596 7300 User created: adminuser
+ERROR 2025-09-26 11:19:25,358 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:25,358 signals 20596 7300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:19:25,361 signals 20596 7300 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:25,619 signals 20596 7300 User created: testviewer
+ERROR 2025-09-26 11:19:25,620 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:25,895 signals 20596 7300 User created: adminuser
+ERROR 2025-09-26 11:19:25,904 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:25,904 signals 20596 7300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:19:25,906 signals 20596 7300 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:26,179 signals 20596 7300 User created: testviewer
+ERROR 2025-09-26 11:19:26,179 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:26,435 signals 20596 7300 User created: adminuser
+ERROR 2025-09-26 11:19:26,435 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:26,435 signals 20596 7300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:19:26,435 signals 20596 7300 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:26,706 signals 20596 7300 User created: testviewer
+ERROR 2025-09-26 11:19:26,706 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:26,989 signals 20596 7300 User created: adminuser
+ERROR 2025-09-26 11:19:26,989 notification_service 20596 7300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:19:26,989 signals 20596 7300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:19:26,989 signals 20596 7300 Background tasks not available for connection testing
+INFO 2025-09-26 11:19:46,966 autoreload 21008 22212 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 11:19:48,881 apps 6160 22468 MIS app signals loaded successfully
+INFO 2025-09-26 11:19:48,896 autoreload 6160 22468 Watching for file changes with StatReloader
+INFO 2025-09-26 11:20:39,085 autoreload 6160 22468 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 11:20:40,836 apps 13528 21292 MIS app signals loaded successfully
+INFO 2025-09-26 11:20:40,858 autoreload 13528 21292 Watching for file changes with StatReloader
+INFO 2025-09-26 11:20:53,196 autoreload 13528 21292 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\urls.py changed, reloading.
+INFO 2025-09-26 11:20:54,973 apps 22944 2044 MIS app signals loaded successfully
+INFO 2025-09-26 11:20:55,010 autoreload 22944 2044 Watching for file changes with StatReloader
+INFO 2025-09-26 11:22:41,303 autoreload 22944 2044 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\admin.py changed, reloading.
+INFO 2025-09-26 11:22:43,309 apps 2564 10108 MIS app signals loaded successfully
+INFO 2025-09-26 11:22:43,332 autoreload 2564 10108 Watching for file changes with StatReloader
+INFO 2025-09-26 11:22:50,981 apps 13808 17092 MIS app signals loaded successfully
+INFO 2025-09-26 11:23:03,512 autoreload 2564 10108 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\admin.py changed, reloading.
+INFO 2025-09-26 11:23:05,366 apps 17216 15384 MIS app signals loaded successfully
+INFO 2025-09-26 11:23:05,398 autoreload 17216 15384 Watching for file changes with StatReloader
+INFO 2025-09-26 11:23:09,502 apps 11160 10300 MIS app signals loaded successfully
+INFO 2025-09-26 11:23:11,842 signals 11160 10300 User created: testuser
+ERROR 2025-09-26 11:23:11,842 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:12,131 signals 11160 10300 User created: adminuser
+ERROR 2025-09-26 11:23:12,131 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:12,134 signals 11160 10300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:23:12,134 signals 11160 10300 Background tasks not available for connection testing
+INFO 2025-09-26 11:23:12,400 signals 11160 10300 User created: testuser
+ERROR 2025-09-26 11:23:12,400 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:12,711 signals 11160 10300 User created: adminuser
+ERROR 2025-09-26 11:23:12,711 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:12,711 signals 11160 10300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:23:12,711 signals 11160 10300 Background tasks not available for connection testing
+INFO 2025-09-26 11:23:13,033 signals 11160 10300 User created: testuser
+ERROR 2025-09-26 11:23:13,033 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:13,335 signals 11160 10300 User created: adminuser
+ERROR 2025-09-26 11:23:13,335 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:13,335 signals 11160 10300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:23:13,335 signals 11160 10300 Background tasks not available for connection testing
+INFO 2025-09-26 11:23:13,627 signals 11160 10300 User created: testuser
+ERROR 2025-09-26 11:23:13,627 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:13,919 signals 11160 10300 User created: adminuser
+ERROR 2025-09-26 11:23:13,919 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:13,919 signals 11160 10300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:23:13,919 signals 11160 10300 Background tasks not available for connection testing
+INFO 2025-09-26 11:23:14,242 signals 11160 10300 User created: testviewer
+ERROR 2025-09-26 11:23:14,242 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:14,622 signals 11160 10300 User created: adminuser
+ERROR 2025-09-26 11:23:14,622 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:14,622 signals 11160 10300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:23:14,622 signals 11160 10300 Background tasks not available for connection testing
+INFO 2025-09-26 11:23:15,087 signals 11160 10300 User created: testviewer
+ERROR 2025-09-26 11:23:15,087 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:15,486 signals 11160 10300 User created: adminuser
+ERROR 2025-09-26 11:23:15,486 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:15,486 signals 11160 10300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:23:15,491 signals 11160 10300 Background tasks not available for connection testing
+INFO 2025-09-26 11:23:15,800 signals 11160 10300 User created: testviewer
+ERROR 2025-09-26 11:23:15,800 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:16,139 signals 11160 10300 User created: adminuser
+ERROR 2025-09-26 11:23:16,139 notification_service 11160 10300 Failed to create notification: Notification() got unexpected keyword arguments: 'related_object_type', 'related_object_id'
+INFO 2025-09-26 11:23:16,139 signals 11160 10300 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:23:16,145 signals 11160 10300 Background tasks not available for connection testing
+INFO 2025-09-26 11:24:06,622 autoreload 17216 15384 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\models.py changed, reloading.
+INFO 2025-09-26 11:24:08,571 apps 10172 23172 MIS app signals loaded successfully
+INFO 2025-09-26 11:24:08,616 autoreload 10172 23172 Watching for file changes with StatReloader
+INFO 2025-09-26 11:24:14,318 apps 18956 13868 MIS app signals loaded successfully
+INFO 2025-09-26 11:24:23,993 apps 15536 15168 MIS app signals loaded successfully
+INFO 2025-09-26 11:24:38,201 autoreload 10172 23172 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\django_mis_project\settings.py changed, reloading.
+INFO 2025-09-26 11:24:40,111 apps 9444 2044 MIS app signals loaded successfully
+INFO 2025-09-26 11:24:40,135 autoreload 9444 2044 Watching for file changes with StatReloader
+INFO 2025-09-26 11:46:27,034 apps 23080 14076 MIS app signals loaded successfully
+INFO 2025-09-26 11:46:45,576 autoreload 9444 2044 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\django_mis_project\settings.py changed, reloading.
+INFO 2025-09-26 11:46:47,249 apps 10652 21432 MIS app signals loaded successfully
+INFO 2025-09-26 11:46:47,274 autoreload 10652 21432 Watching for file changes with StatReloader
+INFO 2025-09-26 11:46:56,489 apps 22172 20676 MIS app signals loaded successfully
+INFO 2025-09-26 11:46:58,602 signals 22172 20676 User created: testuser
+INFO 2025-09-26 11:46:58,602 notification_service 22172 20676 Notification created for testuser: Welcome to MIS Platform
+INFO 2025-09-26 11:46:58,874 signals 22172 20676 User created: adminuser
+INFO 2025-09-26 11:46:58,874 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
+INFO 2025-09-26 11:46:58,874 signals 22172 20676 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:46:58,874 signals 22172 20676 Background tasks not available for connection testing
+INFO 2025-09-26 11:46:59,165 signals 22172 20676 User created: testuser
+INFO 2025-09-26 11:46:59,165 notification_service 22172 20676 Notification created for testuser: Welcome to MIS Platform
+INFO 2025-09-26 11:46:59,443 signals 22172 20676 User created: adminuser
+INFO 2025-09-26 11:46:59,443 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
+INFO 2025-09-26 11:46:59,443 signals 22172 20676 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:46:59,447 signals 22172 20676 Background tasks not available for connection testing
+INFO 2025-09-26 11:46:59,748 signals 22172 20676 User created: testuser
+INFO 2025-09-26 11:46:59,748 notification_service 22172 20676 Notification created for testuser: Welcome to MIS Platform
+INFO 2025-09-26 11:47:00,030 signals 22172 20676 User created: adminuser
+INFO 2025-09-26 11:47:00,037 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
+INFO 2025-09-26 11:47:00,037 signals 22172 20676 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:47:00,040 signals 22172 20676 Background tasks not available for connection testing
+INFO 2025-09-26 11:47:00,407 signals 22172 20676 User created: testuser
+INFO 2025-09-26 11:47:00,407 notification_service 22172 20676 Notification created for testuser: Welcome to MIS Platform
+INFO 2025-09-26 11:47:00,733 signals 22172 20676 User created: adminuser
+INFO 2025-09-26 11:47:00,733 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
+INFO 2025-09-26 11:47:00,733 signals 22172 20676 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:47:00,733 signals 22172 20676 Background tasks not available for connection testing
+INFO 2025-09-26 11:47:01,024 signals 22172 20676 User created: testviewer
+INFO 2025-09-26 11:47:01,024 notification_service 22172 20676 Notification created for testviewer: Welcome to MIS Platform
+INFO 2025-09-26 11:47:01,293 signals 22172 20676 User created: adminuser
+INFO 2025-09-26 11:47:01,293 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
+INFO 2025-09-26 11:47:01,293 signals 22172 20676 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:47:01,295 signals 22172 20676 Background tasks not available for connection testing
+INFO 2025-09-26 11:47:01,595 signals 22172 20676 User created: testviewer
+INFO 2025-09-26 11:47:01,595 notification_service 22172 20676 Notification created for testviewer: Welcome to MIS Platform
+INFO 2025-09-26 11:47:01,896 signals 22172 20676 User created: adminuser
+INFO 2025-09-26 11:47:01,896 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
+INFO 2025-09-26 11:47:01,896 signals 22172 20676 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:47:01,898 signals 22172 20676 Background tasks not available for connection testing
+INFO 2025-09-26 11:47:02,198 signals 22172 20676 User created: testviewer
+INFO 2025-09-26 11:47:02,198 notification_service 22172 20676 Notification created for testviewer: Welcome to MIS Platform
+INFO 2025-09-26 11:47:02,467 signals 22172 20676 User created: adminuser
+INFO 2025-09-26 11:47:02,467 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
+INFO 2025-09-26 11:47:02,467 signals 22172 20676 Database connection created: Test Connection by adminuser
+INFO 2025-09-26 11:47:02,467 signals 22172 20676 Background tasks not available for connection testing
