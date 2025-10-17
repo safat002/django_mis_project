@@ -999,6 +999,7 @@ class IntelligentImportManager {
 		this.updateSessionActionButtons();
 		this.analysisResults = response.analysis_results || {};
 		this.currentStatus = 'template_suggested';
+		this.updateSessionActionButtons();
 		this.suggestedMapping = this.analysisResults.suggested_mapping || {};
 		this.targetColumns = response.analysis_results?.target_columns || {};
 
