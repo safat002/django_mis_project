@@ -1409,11 +1409,36 @@ def set_session_report_template_api(request, session_id):
     inferred = _infer_target_table(tpl)
     chosen_tbl = client_tbl or inferred or ""
 
+    # Update selected report template
     session.report_template_id = template_id
-    session.target_table = chosen_tbl
-    session.save(update_fields=["report_template_id", "target_table", "updated_at"])
+    # Record selection details in analysis summary (avoid non-existent model fields)
+    analysis = session.analysis_summary or {}
+    if tpl:
+        prev_score = None
+        try:
+            prev_score = (analysis.get('template_match') or {}).get('score')
+        except Exception:
+            prev_score = None
+        analysis['template_match'] = {
+            'template_id': str(tpl.id),
+            'template_name': tpl.name,
+            'score': prev_score,
+            'reasons': ['manual_selection'],
+        }
+        analysis['detected_template_reason'] = 'manual_selection'
+    # Optionally record the chosen target table hint for UI
+    if chosen_tbl:
+        analysis['selected_target_table'] = chosen_tbl
+    session.analysis_summary = analysis
+    session.save(update_fields=["report_template_id", "analysis_summary", "updated_at"])
 
-    return JsonResponse({"success": True, "target_table": chosen_tbl})
+    return JsonResponse({
+        "success": True,
+        "selected_template_id": str(tpl.id) if tpl else None,
+        "detected_template_id": str(tpl.id) if tpl else None,
+        "detected_template_reason": "manual_selection",
+        "target_table": chosen_tbl,
+    })
 
 # --- Suggestions: header -> best (table.column) ---
 def _synonyms():
