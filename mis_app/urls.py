@@ -36,6 +36,7 @@ urlpatterns = [
     path('api/groups/<uuid:group_id>/', views.group_detail_api, name='api_group_detail'),
     path('api/groups/<uuid:group_id>/permissions/add/', views.add_group_permission_api, name='api_add_group_permission'),
     path('api/groups/<uuid:group_id>/permissions/manage/', views.manage_group_database_permission_api, name='api_manage_group_database_permission'),
+    path('api/groups/<uuid:group_id>/permissions/database/update/', views.update_group_database_permissions_api, name='api_update_group_database_permissions'),
     path('api/permissions/<uuid:permission_id>/delete/', views.delete_group_permission_api, name='api_delete_group_permission'),
     path('import-users/', views.import_users_view, name='import_users'),
     path('api/groups/', views.groups_api, name='api_groups'),

@@ -4,6 +4,7 @@ from os import name
 import re
 import json
 from django.shortcuts import get_object_or_404
+from django.core.exceptions import PermissionDenied
 import pandas as pd
 from datetime import datetime
 from sqlalchemy import select, func, literal_column, inspect, table, column, and_, or_, cast, text
@@ -11,6 +12,8 @@ from sqlalchemy.sql.sqltypes import Integer, Numeric, Float, BigInteger, SmallIn
 from sqlalchemy.exc import OperationalError, DBAPIError
 from django.conf import settings
 from django.utils import timezone
+
+from mis_app.permissions import PermissionManager
 from ..models import ExternalConnection, ConnectionJoin
 from ..utils import get_external_engine
 from ..transformation_engine import TransformationEngine
@@ -105,7 +108,10 @@ class ReportBuilderService:
             initial_table_names = sorted({f.split(".")[0] for f in all_fields})
 
             # --- 4. GET SAVED JOINS FROM THE DATA MODEL ---
-            connection_obj = get_object_or_404(ExternalConnection, id=connection_id, owner=user)
+            connection_obj = get_object_or_404(ExternalConnection, id=connection_id)
+            if not (connection_obj.owner_id == user.id or PermissionManager.user_can_access_connection(user, connection_obj)):
+                raise PermissionDenied("Connection access denied.")
+
             saved_joins_query = ConnectionJoin.objects.filter(connection=connection_obj)
             all_model_joins = []
             for j in saved_joins_query:

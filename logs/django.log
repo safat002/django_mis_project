@@ -27477,3 +27477,1057 @@ INFO 2025-09-26 11:47:02,467 signals 22172 20676 User created: adminuser
 INFO 2025-09-26 11:47:02,467 notification_service 22172 20676 Notification created for adminuser: Welcome to MIS Platform
 INFO 2025-09-26 11:47:02,467 signals 22172 20676 Database connection created: Test Connection by adminuser
 INFO 2025-09-26 11:47:02,467 signals 22172 20676 Background tasks not available for connection testing
+INFO 2025-09-26 11:55:20,156 apps 13880 16076 MIS app signals loaded successfully
+INFO 2025-09-26 11:55:21,232 apps 19560 10720 MIS app signals loaded successfully
+INFO 2025-09-26 11:55:21,256 autoreload 19560 10720 Watching for file changes with StatReloader
+INFO 2025-09-26 11:55:28,305 basehttp 19560 5160 "GET /user-management/ HTTP/1.1" 200 157017
+INFO 2025-09-26 11:55:28,361 basehttp 19560 5160 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 11:55:28,773 log 19560 5160 Not Found: /favicon.ico
+WARNING 2025-09-26 11:55:28,773 basehttp 19560 5160 "GET /favicon.ico HTTP/1.1" 404 21256
+INFO 2025-09-26 11:55:32,596 basehttp 19560 5160 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 11:55:32,620 basehttp 19560 5160 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 11:55:43,209 basehttp 19560 5160 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 11:55:43,239 basehttp 19560 5160 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 11:55:46,846 basehttp 19560 5160 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 11:55:53,737 basehttp 19560 5160 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 11:55:54,980 basehttp 19560 5160 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 11:55:58,507 basehttp 19560 5160 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 11:56:08,757 basehttp 19560 5160 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 11:56:10,680 basehttp 19560 5160 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 11:56:10,712 basehttp 19560 5160 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 11:56:10,929 log 19560 5160 Not Found: /favicon.ico
+WARNING 2025-09-26 11:56:10,930 basehttp 19560 5160 "GET /favicon.ico HTTP/1.1" 404 21256
+INFO 2025-09-26 11:56:15,367 basehttp 19560 5160 "GET /data-management/ HTTP/1.1" 200 35698
+INFO 2025-09-26 11:56:15,412 basehttp 19560 5160 "GET /static/js/data_management.js HTTP/1.1" 304 0
+INFO 2025-09-26 11:56:15,452 basehttp 19560 5160 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 11:56:19,439 basehttp 19560 5160 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 293
+INFO 2025-09-26 11:56:26,967 basehttp 19560 9840 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 11:56:27,018 basehttp 19560 9840 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 11:56:27,233 log 19560 9840 Not Found: /favicon.ico
+WARNING 2025-09-26 11:56:27,233 basehttp 19560 9840 "GET /favicon.ico HTTP/1.1" 404 21256
+INFO 2025-09-26 11:56:29,869 basehttp 19560 9840 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 11:56:29,918 basehttp 19560 9840 "GET /static/js/data_management.js HTTP/1.1" 304 0
+INFO 2025-09-26 11:56:29,982 basehttp 19560 9840 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 12:16:20,509 basehttp 19560 11160 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 12:16:20,531 basehttp 19560 11160 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 12:16:20,537 basehttp 19560 25132 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 12:16:20,540 basehttp 19560 21448 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+WARNING 2025-09-26 12:16:20,632 log 19560 21448 Not Found: /favicon.ico
+WARNING 2025-09-26 12:16:20,633 basehttp 19560 21448 "GET /favicon.ico HTTP/1.1" 404 21256
+INFO 2025-09-26 12:16:20,649 basehttp 19560 25132 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 12:18:25,904 basehttp 19560 19528 "GET /user-management/ HTTP/1.1" 200 157017
+INFO 2025-09-26 12:18:28,900 basehttp 19560 19528 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1208
+INFO 2025-09-26 12:18:28,916 basehttp 19560 19528 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:18:32,081 basehttp 19560 19528 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:22:03,300 autoreload 19560 10720 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\urls.py changed, reloading.
+INFO 2025-09-26 12:22:04,828 apps 22116 17076 MIS app signals loaded successfully
+INFO 2025-09-26 12:22:04,850 autoreload 22116 17076 Watching for file changes with StatReloader
+INFO 2025-09-26 12:23:01,122 autoreload 22116 17076 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 12:23:02,346 apps 24904 3848 MIS app signals loaded successfully
+INFO 2025-09-26 12:23:02,364 autoreload 24904 3848 Watching for file changes with StatReloader
+INFO 2025-09-26 12:26:32,410 apps 9816 22768 MIS app signals loaded successfully
+INFO 2025-09-26 12:26:33,027 apps 23824 1684 MIS app signals loaded successfully
+INFO 2025-09-26 12:26:33,043 autoreload 23824 1684 Watching for file changes with StatReloader
+INFO 2025-09-26 12:26:37,839 basehttp 23824 14708 "GET /user-management/ HTTP/1.1" 200 159289
+INFO 2025-09-26 12:26:37,860 basehttp 23824 14708 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 12:26:37,962 log 23824 14708 Not Found: /favicon.ico
+WARNING 2025-09-26 12:26:37,962 basehttp 23824 14708 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 12:26:41,303 basehttp 23824 14708 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1208
+INFO 2025-09-26 12:26:41,323 basehttp 23824 14708 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:26:44,483 basehttp 23824 14708 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:26:46,102 basehttp 23824 14708 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:26:47,099 basehttp 23824 14708 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:26:50,706 basehttp 23824 14708 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:26:52,049 basehttp 23824 14708 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:27:01,449 basehttp 23824 14708 "GET /user-management/ HTTP/1.1" 200 159289
+INFO 2025-09-26 12:27:01,466 basehttp 23824 14708 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 12:27:01,633 log 23824 14708 Not Found: /favicon.ico
+WARNING 2025-09-26 12:27:01,633 basehttp 23824 14708 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 12:27:04,019 basehttp 23824 14708 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1208
+INFO 2025-09-26 12:27:04,049 basehttp 23824 14708 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:27:06,984 basehttp 23824 14708 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:27:20,247 basehttp 23824 14708 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1208
+INFO 2025-09-26 12:27:20,255 basehttp 23824 14708 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:27:22,607 basehttp 23824 14708 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:30:14,387 apps 23204 15404 MIS app signals loaded successfully
+INFO 2025-09-26 12:30:14,974 apps 22628 11364 MIS app signals loaded successfully
+INFO 2025-09-26 12:30:14,989 autoreload 22628 11364 Watching for file changes with StatReloader
+INFO 2025-09-26 12:30:19,462 basehttp 22628 2604 "GET /user-management/ HTTP/1.1" 200 159106
+INFO 2025-09-26 12:30:19,485 basehttp 22628 2604 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 12:30:19,623 log 22628 2604 Not Found: /favicon.ico
+WARNING 2025-09-26 12:30:19,623 basehttp 22628 2604 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 12:30:21,345 basehttp 22628 2604 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1208
+INFO 2025-09-26 12:30:21,360 basehttp 22628 2604 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:30:23,820 basehttp 22628 2604 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:30:25,439 basehttp 22628 2604 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:30:25,899 basehttp 22628 2604 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:30:27,798 basehttp 22628 2604 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:30:28,381 basehttp 22628 2604 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:30:29,481 basehttp 22628 2604 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 12:30:39,053 basehttp 22628 2604 "GET /user-management/ HTTP/1.1" 200 159106
+INFO 2025-09-26 12:30:39,073 basehttp 22628 2604 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 12:30:39,150 log 22628 2604 Not Found: /favicon.ico
+WARNING 2025-09-26 12:30:39,159 basehttp 22628 2604 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 12:30:40,783 basehttp 22628 2604 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 12:30:40,797 basehttp 22628 2604 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:30:43,045 basehttp 22628 2604 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:30:55,177 basehttp 22628 2604 "GET /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/ HTTP/1.1" 200 1545
+INFO 2025-09-26 12:30:55,194 basehttp 22628 2604 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:30:58,561 basehttp 22628 2604 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:31:02,057 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:02,653 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:03,187 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:04,722 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:05,471 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:05,937 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:06,406 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:07,771 basehttp 22628 2604 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:31:09,556 basehttp 22628 2604 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 12:31:09,567 basehttp 22628 21484 "POST /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/permissions/database/update/ HTTP/1.1" 200 94
+INFO 2025-09-26 12:31:26,795 basehttp 22628 21484 "GET /user-management/ HTTP/1.1" 200 159106
+INFO 2025-09-26 12:31:26,816 basehttp 22628 21484 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 12:31:26,912 log 22628 21484 Not Found: /favicon.ico
+WARNING 2025-09-26 12:31:26,913 basehttp 22628 21484 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 12:31:28,396 basehttp 22628 21484 "GET /api/groups/84288514-197c-40a5-befa-f625b943aa95/ HTTP/1.1" 200 548
+INFO 2025-09-26 12:31:28,415 basehttp 22628 21484 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:31:31,532 basehttp 22628 21484 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:31:36,167 basehttp 22628 21484 "GET /api/groups/2cf79019-fb5f-4fc2-b809-8e99bfcb9c5e/ HTTP/1.1" 200 1545
+INFO 2025-09-26 12:31:36,177 basehttp 22628 21484 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:31:37,710 basehttp 22628 21484 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+WARNING 2025-09-26 12:32:43,546 log 22628 21484 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 12:32:43,547 basehttp 22628 21484 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 12:32:46,930 basehttp 22628 21484 "GET /user-management/ HTTP/1.1" 200 159106
+INFO 2025-09-26 12:32:46,953 basehttp 22628 21484 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 12:32:46,973 log 22628 21484 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 12:32:46,975 basehttp 22628 21484 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 12:32:47,124 log 22628 21484 Not Found: /favicon.ico
+WARNING 2025-09-26 12:32:47,126 basehttp 22628 21484 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 12:32:57,480 basehttp 22628 21484 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1675
+INFO 2025-09-26 12:32:57,497 basehttp 22628 21484 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:33:01,346 basehttp 22628 21484 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:33:04,274 basehttp 22628 21484 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:33:04,968 basehttp 22628 21484 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:33:08,155 basehttp 22628 21484 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:33:08,752 basehttp 22628 21484 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 12:33:11,179 basehttp 22628 21484 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 12:33:17,310 basehttp 22628 21484 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 12:33:27,951 basehttp 22628 21484 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 12:33:27,963 basehttp 22628 21484 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 12:33:30,997 basehttp 22628 21484 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 12:34:26,663 basehttp 22628 20572 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 12:34:26,703 basehttp 22628 20572 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 12:34:26,709 basehttp 22628 4680 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 12:34:26,715 basehttp 22628 25304 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 12:34:26,871 basehttp 22628 25304 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 12:34:26,913 log 22628 25304 Not Found: /favicon.ico
+WARNING 2025-09-26 12:34:26,915 basehttp 22628 25304 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:13:57,391 apps 22700 21564 MIS app signals loaded successfully
+INFO 2025-09-26 13:13:58,338 apps 19096 18276 MIS app signals loaded successfully
+INFO 2025-09-26 13:13:58,358 autoreload 19096 18276 Watching for file changes with StatReloader
+INFO 2025-09-26 13:16:10,510 basehttp 19096 15288 "GET / HTTP/1.1" 302 0
+INFO 2025-09-26 13:16:10,579 basehttp 19096 15288 "GET /home/ HTTP/1.1" 200 34808
+WARNING 2025-09-26 13:16:10,821 log 19096 15288 Not Found: /favicon.ico
+WARNING 2025-09-26 13:16:10,821 basehttp 19096 15288 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:29:02,546 basehttp 19096 13540 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 13:29:02,585 basehttp 19096 13540 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:29:02,829 log 19096 13540 Not Found: /favicon.ico
+WARNING 2025-09-26 13:29:02,835 basehttp 19096 13540 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:29:05,404 basehttp 19096 13540 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 13:29:05,436 basehttp 19096 13540 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:29:05,627 log 19096 13540 Not Found: /favicon.ico
+WARNING 2025-09-26 13:29:05,627 basehttp 19096 13540 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:29:08,271 basehttp 19096 13540 "GET /user-management/ HTTP/1.1" 200 160107
+INFO 2025-09-26 13:29:10,958 basehttp 19096 13540 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:29:10,986 basehttp 19096 13540 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:29:14,204 basehttp 19096 13540 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:29:16,138 basehttp 19096 13540 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:29:17,493 basehttp 19096 13540 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:29:22,392 basehttp 19096 13540 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:29:23,369 basehttp 19096 13540 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+WARNING 2025-09-26 13:29:29,710 log 19096 13540 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:29:29,712 basehttp 19096 13540 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 13:29:32,852 basehttp 19096 13540 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:29:32,884 basehttp 19096 13540 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:29:34,379 basehttp 19096 13540 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:29:37,113 basehttp 19096 13540 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:29:37,965 basehttp 19096 13540 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:29:56,276 basehttp 19096 13540 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:29:56,305 basehttp 19096 13540 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:30:38,662 basehttp 19096 13540 "GET /user-management/ HTTP/1.1" 200 160107
+INFO 2025-09-26 13:30:38,715 basehttp 19096 13540 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:30:38,755 log 19096 13540 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:30:38,757 basehttp 19096 13540 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:30:38,955 log 19096 13540 Not Found: /favicon.ico
+WARNING 2025-09-26 13:30:38,956 basehttp 19096 13540 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:30:41,253 basehttp 19096 13540 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:30:41,283 basehttp 19096 13540 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:31:04,375 basehttp 19096 14088 "GET / HTTP/1.1" 302 0
+INFO 2025-09-26 13:31:04,418 basehttp 19096 14088 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 13:31:05,984 basehttp 19096 624 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 13:31:06,015 basehttp 19096 624 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:31:06,269 log 19096 624 Not Found: /favicon.ico
+WARNING 2025-09-26 13:31:06,269 basehttp 19096 624 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:31:08,560 basehttp 19096 624 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 13:31:08,671 basehttp 19096 624 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 13:31:11,319 basehttp 19096 4952 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 13:31:11,370 basehttp 19096 4952 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 13:31:11,375 basehttp 19096 23100 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 13:31:11,378 basehttp 19096 1812 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 13:31:11,526 basehttp 19096 1812 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 13:31:11,553 log 19096 1812 Not Found: /favicon.ico
+WARNING 2025-09-26 13:31:11,556 basehttp 19096 1812 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:33:10,210 basehttp 19096 13540 "GET /user-management/ HTTP/1.1" 200 160107
+INFO 2025-09-26 13:33:10,249 basehttp 19096 13540 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:33:10,286 log 19096 13540 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:33:10,286 basehttp 19096 13540 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:33:10,500 log 19096 13540 Not Found: /favicon.ico
+WARNING 2025-09-26 13:33:10,500 basehttp 19096 13540 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:33:12,746 basehttp 19096 13540 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:33:12,777 basehttp 19096 13540 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:36:31,130 autoreload 19096 18276 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py changed, reloading.
+INFO 2025-09-26 13:36:33,059 apps 16132 12872 MIS app signals loaded successfully
+INFO 2025-09-26 13:36:33,093 autoreload 16132 12872 Watching for file changes with StatReloader
+INFO 2025-09-26 13:40:22,271 autoreload 16132 12872 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py changed, reloading.
+INFO 2025-09-26 13:40:24,294 apps 24132 11216 MIS app signals loaded successfully
+INFO 2025-09-26 13:40:24,325 autoreload 24132 11216 Watching for file changes with StatReloader
+INFO 2025-09-26 13:40:30,471 basehttp 24132 4856 "GET /user-management/ HTTP/1.1" 200 160298
+INFO 2025-09-26 13:40:30,521 basehttp 24132 4856 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:40:30,582 log 24132 4856 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:40:30,582 basehttp 24132 4856 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:40:30,879 log 24132 4856 Not Found: /favicon.ico
+WARNING 2025-09-26 13:40:30,885 basehttp 24132 4856 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:40:33,495 basehttp 24132 4856 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:40:33,527 basehttp 24132 4856 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:40:41,328 basehttp 24132 4856 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:40:42,928 basehttp 24132 4856 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:40:43,970 basehttp 24132 4856 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:40:47,552 basehttp 24132 4856 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:40:56,478 basehttp 24132 4856 "GET /user-management/ HTTP/1.1" 200 160298
+INFO 2025-09-26 13:40:56,525 basehttp 24132 4856 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:40:56,552 log 24132 19460 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:40:56,553 basehttp 24132 19460 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:40:56,744 log 24132 19460 Not Found: /favicon.ico
+WARNING 2025-09-26 13:40:56,744 basehttp 24132 19460 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:40:58,854 basehttp 24132 19460 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:40:58,882 basehttp 24132 19460 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:41:02,322 basehttp 24132 19460 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:44:26,314 apps 25404 19880 MIS app signals loaded successfully
+INFO 2025-09-26 13:44:27,187 apps 19384 20036 MIS app signals loaded successfully
+INFO 2025-09-26 13:44:27,218 autoreload 19384 20036 Watching for file changes with StatReloader
+INFO 2025-09-26 13:44:31,528 basehttp 19384 18160 "GET /user-management/ HTTP/1.1" 200 159630
+INFO 2025-09-26 13:44:31,572 basehttp 19384 18160 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:44:31,603 log 19384 22328 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:44:31,604 basehttp 19384 22328 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:44:31,830 log 19384 22328 Not Found: /favicon.ico
+WARNING 2025-09-26 13:44:31,832 basehttp 19384 22328 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:44:34,964 basehttp 19384 22328 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1072
+INFO 2025-09-26 13:44:34,994 basehttp 19384 22328 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:44:38,393 basehttp 19384 22328 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:44:40,093 basehttp 19384 22328 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:44:41,122 basehttp 19384 22328 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:44:45,641 basehttp 19384 22328 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:44:46,874 basehttp 19384 22328 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 13:44:55,172 basehttp 19384 22328 "GET /user-management/ HTTP/1.1" 200 159630
+INFO 2025-09-26 13:44:55,224 basehttp 19384 22328 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:44:55,253 log 19384 18160 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:44:55,258 basehttp 19384 18160 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:44:55,469 log 19384 18160 Not Found: /favicon.ico
+WARNING 2025-09-26 13:44:55,471 basehttp 19384 18160 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:44:57,465 basehttp 19384 18160 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 941
+INFO 2025-09-26 13:44:57,495 basehttp 19384 18160 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:45:00,458 basehttp 19384 18160 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:45:19,400 basehttp 19384 18160 "GET /user-management/ HTTP/1.1" 200 159630
+INFO 2025-09-26 13:45:19,452 basehttp 19384 18160 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:45:19,477 log 19384 22328 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:45:19,481 basehttp 19384 22328 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:45:19,681 log 19384 22328 Not Found: /favicon.ico
+WARNING 2025-09-26 13:45:19,690 basehttp 19384 22328 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:45:21,400 basehttp 19384 22328 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 941
+INFO 2025-09-26 13:45:21,428 basehttp 19384 22328 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:45:27,747 basehttp 19384 22328 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:45:29,847 basehttp 19384 22328 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:45:30,888 basehttp 19384 22328 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:45:32,812 basehttp 19384 22328 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 13:45:43,847 basehttp 19384 22328 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 809
+INFO 2025-09-26 13:45:43,873 basehttp 19384 22328 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:45:47,611 basehttp 19384 22328 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:51:21,987 autoreload 19384 20036 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 13:51:23,465 apps 20076 17568 MIS app signals loaded successfully
+INFO 2025-09-26 13:51:23,486 autoreload 20076 17568 Watching for file changes with StatReloader
+INFO 2025-09-26 13:51:36,470 basehttp 20076 8596 "GET /user-management/ HTTP/1.1" 200 159630
+INFO 2025-09-26 13:51:36,522 basehttp 20076 8596 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:51:36,571 log 20076 8596 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:51:36,574 basehttp 20076 8596 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:51:36,796 log 20076 8596 Not Found: /favicon.ico
+WARNING 2025-09-26 13:51:36,796 basehttp 20076 8596 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:51:38,924 basehttp 20076 8596 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 919
+INFO 2025-09-26 13:51:38,963 basehttp 20076 8596 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 13:51:42,531 basehttp 20076 8596 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 13:51:48,422 basehttp 20076 8596 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/manage/ HTTP/1.1" 200 51
+INFO 2025-09-26 13:51:50,140 basehttp 20076 8596 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 13:52:02,688 basehttp 20076 8596 "GET /home/ HTTP/1.1" 200 34808
+WARNING 2025-09-26 13:52:02,749 log 20076 8596 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:52:02,751 basehttp 20076 8596 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 13:52:06,477 basehttp 20076 4628 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 13:52:06,519 basehttp 20076 4628 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 13:52:06,528 basehttp 20076 23420 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 13:52:06,533 basehttp 20076 9108 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 13:52:06,812 basehttp 20076 9108 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 13:52:06,936 log 20076 9108 Not Found: /favicon.ico
+WARNING 2025-09-26 13:52:06,936 basehttp 20076 9108 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:56:50,447 autoreload 20076 17568 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 13:56:52,335 apps 24632 11476 MIS app signals loaded successfully
+INFO 2025-09-26 13:56:52,359 autoreload 24632 11476 Watching for file changes with StatReloader
+INFO 2025-09-26 13:57:26,719 autoreload 24632 11476 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 13:57:28,471 apps 4432 24680 MIS app signals loaded successfully
+INFO 2025-09-26 13:57:28,492 autoreload 4432 24680 Watching for file changes with StatReloader
+INFO 2025-09-26 13:58:09,479 autoreload 4432 24680 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 13:58:11,142 apps 5124 17436 MIS app signals loaded successfully
+INFO 2025-09-26 13:58:11,191 autoreload 5124 17436 Watching for file changes with StatReloader
+INFO 2025-09-26 13:58:20,890 apps 24936 24164 MIS app signals loaded successfully
+INFO 2025-09-26 13:58:21,669 apps 11872 3048 MIS app signals loaded successfully
+INFO 2025-09-26 13:58:21,702 autoreload 11872 3048 Watching for file changes with StatReloader
+INFO 2025-09-26 13:58:27,304 basehttp 11872 2060 "GET /home/ HTTP/1.1" 200 34808
+INFO 2025-09-26 13:58:27,362 basehttp 11872 2060 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:58:27,415 log 11872 15704 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:58:27,418 basehttp 11872 15704 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 13:58:27,541 log 11872 15704 Not Found: /favicon.ico
+WARNING 2025-09-26 13:58:27,541 basehttp 11872 15704 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:58:31,144 basehttp 11872 15704 "GET /data-management/ HTTP/1.1" 200 35698
+INFO 2025-09-26 13:58:31,186 basehttp 11872 2060 "GET /static/js/data_management.js HTTP/1.1" 304 0
+WARNING 2025-09-26 13:58:31,197 log 11872 15704 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 13:58:31,198 basehttp 11872 15704 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 13:58:31,273 basehttp 11872 15704 "GET /api/connections/ HTTP/1.1" 200 677
+ERROR 2025-09-26 13:58:34,322 data_views 11872 15704 Error getting visible tables: name 'get_visible_tables' is not defined
+ERROR 2025-09-26 13:58:34,338 log 11872 15704 Internal Server Error: /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/
+ERROR 2025-09-26 13:58:34,342 basehttp 11872 15704 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 500 53
+INFO 2025-09-26 13:59:06,331 basehttp 11872 12196 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 13:59:06,366 basehttp 11872 12196 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 13:59:06,377 basehttp 11872 22480 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 13:59:06,380 basehttp 11872 23980 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 13:59:06,512 basehttp 11872 23980 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 13:59:06,544 log 11872 23980 Not Found: /favicon.ico
+WARNING 2025-09-26 13:59:06,544 basehttp 11872 23980 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:59:10,879 basehttp 11872 23980 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 13:59:12,748 basehttp 11872 2044 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 13:59:12,776 basehttp 11872 2044 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:59:12,995 log 11872 2044 Not Found: /favicon.ico
+WARNING 2025-09-26 13:59:12,996 basehttp 11872 2044 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:59:21,002 basehttp 11872 5096 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 13:59:21,056 basehttp 11872 5096 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 13:59:21,365 log 11872 5096 Not Found: /favicon.ico
+WARNING 2025-09-26 13:59:21,365 basehttp 11872 5096 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 13:59:23,985 basehttp 11872 5096 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 13:59:24,058 basehttp 11872 5096 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 13:59:24,067 basehttp 11872 5096 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 13:59:24,067 basehttp 11872 22784 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 13:59:24,184 basehttp 11872 22784 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 13:59:24,211 log 11872 22784 Not Found: /favicon.ico
+WARNING 2025-09-26 13:59:24,213 basehttp 11872 22784 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:01:48,026 autoreload 11872 3048 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 14:01:49,720 apps 17396 15972 MIS app signals loaded successfully
+INFO 2025-09-26 14:01:49,748 autoreload 17396 15972 Watching for file changes with StatReloader
+INFO 2025-09-26 14:02:11,228 autoreload 17396 15972 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 14:02:13,051 apps 14460 12116 MIS app signals loaded successfully
+INFO 2025-09-26 14:02:13,078 autoreload 14460 12116 Watching for file changes with StatReloader
+INFO 2025-09-26 14:03:12,883 autoreload 14460 12116 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 14:03:14,571 apps 23196 22432 MIS app signals loaded successfully
+INFO 2025-09-26 14:03:14,594 autoreload 23196 22432 Watching for file changes with StatReloader
+INFO 2025-09-26 14:03:20,747 basehttp 23196 12412 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 14:03:20,810 basehttp 23196 12412 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 14:03:20,820 basehttp 23196 12412 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 14:03:20,820 basehttp 23196 24316 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 14:03:21,094 basehttp 23196 24316 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 14:03:21,272 log 23196 24316 Not Found: /favicon.ico
+WARNING 2025-09-26 14:03:21,272 basehttp 23196 24316 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:05:05,876 autoreload 23196 22432 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 14:05:07,626 apps 22872 1636 MIS app signals loaded successfully
+INFO 2025-09-26 14:05:07,653 autoreload 22872 1636 Watching for file changes with StatReloader
+INFO 2025-09-26 14:05:45,399 autoreload 22872 1636 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 14:05:46,973 apps 24096 21700 MIS app signals loaded successfully
+INFO 2025-09-26 14:05:46,993 autoreload 24096 21700 Watching for file changes with StatReloader
+INFO 2025-09-26 14:05:56,196 apps 1888 1248 MIS app signals loaded successfully
+INFO 2025-09-26 14:05:57,044 apps 11432 14612 MIS app signals loaded successfully
+INFO 2025-09-26 14:05:57,070 autoreload 11432 14612 Watching for file changes with StatReloader
+INFO 2025-09-26 14:06:01,636 basehttp 11432 11056 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 14:06:01,688 basehttp 11432 11056 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 14:06:01,694 basehttp 11432 6768 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 14:06:01,699 basehttp 11432 8404 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 14:06:02,006 basehttp 11432 8404 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 14:06:02,121 log 11432 8404 Not Found: /favicon.ico
+WARNING 2025-09-26 14:06:02,121 basehttp 11432 8404 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:19:07,359 apps 19728 23240 MIS app signals loaded successfully
+INFO 2025-09-26 14:19:21,072 apps 15548 17788 MIS app signals loaded successfully
+INFO 2025-09-26 14:19:30,102 apps 16648 16404 MIS app signals loaded successfully
+INFO 2025-09-26 14:19:46,369 apps 5904 22504 MIS app signals loaded successfully
+INFO 2025-09-26 14:20:28,567 apps 15416 22920 MIS app signals loaded successfully
+INFO 2025-09-26 14:21:41,679 apps 22680 12564 MIS app signals loaded successfully
+INFO 2025-09-26 14:21:58,987 apps 15960 15176 MIS app signals loaded successfully
+INFO 2025-09-26 14:28:40,562 basehttp 11432 25300 "GET /data-management/ HTTP/1.1" 200 35698
+INFO 2025-09-26 14:28:40,593 basehttp 11432 24044 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 14:28:40,593 basehttp 11432 25300 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 14:28:40,594 basehttp 11432 10200 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+WARNING 2025-09-26 14:28:40,612 log 11432 24044 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 14:28:40,613 basehttp 11432 24044 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 14:28:40,699 basehttp 11432 24044 "GET /api/connections/ HTTP/1.1" 200 677
+WARNING 2025-09-26 14:28:40,721 log 11432 24044 Not Found: /favicon.ico
+WARNING 2025-09-26 14:28:40,721 basehttp 11432 24044 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:28:42,911 basehttp 11432 24044 "GET /database-management/ HTTP/1.1" 200 75771
+WARNING 2025-09-26 14:28:42,953 log 11432 24044 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 14:28:42,954 basehttp 11432 24044 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 14:28:42,964 basehttp 11432 10200 "GET /api/connections/ HTTP/1.1" 200 677
+INFO 2025-09-26 14:28:45,501 basehttp 11432 10200 "GET /api/connections/24b565dd-1f8a-4861-bc23-640a0fa017d8/ HTTP/1.1" 200 244
+INFO 2025-09-26 14:28:45,667 basehttp 11432 10200 "GET /api/connections/24b565dd-1f8a-4861-bc23-640a0fa017d8/tables/all/ HTTP/1.1" 200 31
+INFO 2025-09-26 14:28:48,898 basehttp 11432 10200 "DELETE /api/connections/24b565dd-1f8a-4861-bc23-640a0fa017d8/ HTTP/1.1" 204 47
+INFO 2025-09-26 14:28:48,916 basehttp 11432 24044 "GET /api/connections/ HTTP/1.1" 200 457
+INFO 2025-09-26 14:28:51,684 basehttp 11432 24044 "GET /database-management/ HTTP/1.1" 200 75771
+INFO 2025-09-26 14:28:51,706 basehttp 11432 24044 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 14:28:51,728 log 11432 24044 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 14:28:51,730 basehttp 11432 24044 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 14:28:51,794 basehttp 11432 24044 "GET /api/connections/ HTTP/1.1" 200 457
+WARNING 2025-09-26 14:28:51,817 log 11432 24044 Not Found: /favicon.ico
+WARNING 2025-09-26 14:28:51,818 basehttp 11432 24044 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:29:28,281 apps 10796 25244 MIS app signals loaded successfully
+INFO 2025-09-26 14:29:57,685 apps 24956 10860 MIS app signals loaded successfully
+INFO 2025-09-26 14:34:30,909 basehttp 11432 15540 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 14:34:30,933 basehttp 11432 15540 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 14:34:30,936 basehttp 11432 15540 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 14:34:30,936 basehttp 11432 18168 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 14:34:31,029 basehttp 11432 18168 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 14:34:31,073 log 11432 18168 Not Found: /favicon.ico
+WARNING 2025-09-26 14:34:31,073 basehttp 11432 18168 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:34:34,965 basehttp 11432 15540 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 14:34:34,998 basehttp 11432 18168 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 14:34:35,085 log 11432 18168 Not Found: /favicon.ico
+WARNING 2025-09-26 14:34:35,085 basehttp 11432 18168 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:34:42,656 basehttp 11432 15540 "GET /report-builder/ HTTP/1.1" 200 58155
+ERROR 2025-09-26 14:34:49,600 data_views 11432 15540 Error in get_visible_tables_for_connection for conn 7fda8241-2d25-447f-a955-9286bedd792e: 'list' object has no attribute 'items'
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py", line 906, in get_visible_tables_for_connection
+    accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py", line 166, in get_user_accessible_tables
+    for key, level in connection_permissions.items():
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'items'
+ERROR 2025-09-26 14:34:49,602 log 11432 15540 Internal Server Error: /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/
+ERROR 2025-09-26 14:34:49,602 basehttp 11432 15540 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 500 51
+INFO 2025-09-26 14:34:54,566 basehttp 11432 15540 "GET /home/ HTTP/1.1" 200 34607
+INFO 2025-09-26 14:34:56,963 basehttp 11432 15540 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 14:34:57,005 basehttp 11432 18168 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 14:35:01,267 basehttp 11432 15540 "GET /dashboard-management/ HTTP/1.1" 200 34184
+INFO 2025-09-26 14:35:09,596 signals 11432 15540 Dashboard created: test 1 by user5
+INFO 2025-09-26 14:35:09,600 utils 11432 15540 User user5 performed create on dashboard 1535af49-c623-4a48-9030-914fd19109a0
+INFO 2025-09-26 14:35:09,607 basehttp 11432 15540 "POST /api/dashboard/create/ HTTP/1.1" 200 119
+WARNING 2025-09-26 14:35:09,626 log 11432 15540 Not Found: /dashboard/design/1535af49-c623-4a48-9030-914fd19109a0/
+WARNING 2025-09-26 14:35:09,626 basehttp 11432 15540 "GET /dashboard/design/1535af49-c623-4a48-9030-914fd19109a0/ HTTP/1.1" 404 21639
+INFO 2025-09-26 14:37:54,339 basehttp 11432 17920 "GET /dashboard-management/ HTTP/1.1" 200 34601
+ERROR 2025-09-26 14:37:57,404 log 11432 17920 Internal Server Error: /dashboard-design/1535af49-c623-4a48-9030-914fd19109a0/
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\contrib\auth\decorators.py", line 23, in _wrapper_view
+    return view_func(request, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py", line 429, in dashboard_design_view
+    accessible_connection_names = [key.split(':')[1] for key in user_permissions.keys() if user_permissions[key] != 'none']
+                                                                ^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'keys'
+ERROR 2025-09-26 14:37:57,410 basehttp 11432 17920 "GET /dashboard-design/1535af49-c623-4a48-9030-914fd19109a0/ HTTP/1.1" 500 78021
+INFO 2025-09-26 14:38:00,658 basehttp 11432 17920 "GET /report-builder/ HTTP/1.1" 200 58155
+ERROR 2025-09-26 14:38:04,876 data_views 11432 17920 Error in get_visible_tables_for_connection for conn 7fda8241-2d25-447f-a955-9286bedd792e: 'list' object has no attribute 'items'
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py", line 906, in get_visible_tables_for_connection
+    accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py", line 166, in get_user_accessible_tables
+    for key, level in connection_permissions.items():
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'items'
+ERROR 2025-09-26 14:38:04,876 log 11432 17920 Internal Server Error: /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/
+ERROR 2025-09-26 14:38:04,878 basehttp 11432 17920 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 500 51
+INFO 2025-09-26 14:44:22,828 autoreload 11432 14612 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py changed, reloading.
+INFO 2025-09-26 14:44:24,260 apps 7008 17740 MIS app signals loaded successfully
+INFO 2025-09-26 14:44:24,283 autoreload 7008 17740 Watching for file changes with StatReloader
+INFO 2025-09-26 14:46:54,439 autoreload 7008 17740 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 14:46:55,637 apps 15936 252 MIS app signals loaded successfully
+INFO 2025-09-26 14:46:55,661 autoreload 15936 252 Watching for file changes with StatReloader
+INFO 2025-09-26 14:48:05,179 autoreload 15936 252 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 14:48:06,316 apps 3436 14476 MIS app signals loaded successfully
+INFO 2025-09-26 14:48:06,333 autoreload 3436 14476 Watching for file changes with StatReloader
+INFO 2025-09-26 14:48:52,645 autoreload 3436 14476 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 14:48:53,866 apps 21012 18092 MIS app signals loaded successfully
+INFO 2025-09-26 14:48:53,887 autoreload 21012 18092 Watching for file changes with StatReloader
+INFO 2025-09-26 14:49:15,063 basehttp 21012 23668 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 14:49:15,095 basehttp 21012 23668 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 14:49:15,103 basehttp 21012 18888 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 14:49:15,106 basehttp 21012 13960 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 14:49:15,106 basehttp 21012 23668 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 14:49:15,106 basehttp 21012 21836 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 14:49:16,464 log 21012 21836 Not Found: /favicon.ico
+WARNING 2025-09-26 14:49:16,464 basehttp 21012 21836 "GET /favicon.ico HTTP/1.1" 404 21510
+ERROR 2025-09-26 14:49:21,314 data_views 21012 21836 Error in get_visible_tables_for_connection for conn 7fda8241-2d25-447f-a955-9286bedd792e: 'list' object has no attribute 'items'
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py", line 902, in get_visible_tables_for_connection
+    accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py", line 158, in get_user_accessible_tables
+    for key, level in connection_permissions.items():
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'items'
+ERROR 2025-09-26 14:49:21,316 log 21012 21836 Internal Server Error: /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/
+ERROR 2025-09-26 14:49:21,316 basehttp 21012 21836 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 500 51
+INFO 2025-09-26 14:49:27,458 basehttp 21012 21836 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 14:49:27,489 basehttp 21012 21836 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 14:49:27,552 log 21012 21836 Not Found: /favicon.ico
+WARNING 2025-09-26 14:49:27,552 basehttp 21012 21836 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:49:28,408 basehttp 21012 21836 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 14:49:28,478 basehttp 21012 21836 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 14:49:28,482 basehttp 21012 21836 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 14:49:28,482 basehttp 21012 21836 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 14:49:28,563 basehttp 21012 21836 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 14:49:28,599 log 21012 21836 Not Found: /favicon.ico
+WARNING 2025-09-26 14:49:28,599 basehttp 21012 21836 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 14:49:32,433 basehttp 21012 21836 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 14:49:32,467 basehttp 21012 21836 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 14:49:32,467 basehttp 21012 13960 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 14:49:32,472 basehttp 21012 23668 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 14:49:32,474 basehttp 21012 18888 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 14:49:32,474 basehttp 21012 21836 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 14:49:32,581 log 21012 21836 Not Found: /favicon.ico
+WARNING 2025-09-26 14:49:32,583 basehttp 21012 21836 "GET /favicon.ico HTTP/1.1" 404 21510
+ERROR 2025-09-26 14:49:35,237 data_views 21012 21836 Error in get_visible_tables_for_connection for conn 7fda8241-2d25-447f-a955-9286bedd792e: 'list' object has no attribute 'items'
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py", line 902, in get_visible_tables_for_connection
+    accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py", line 158, in get_user_accessible_tables
+    for key, level in connection_permissions.items():
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'list' object has no attribute 'items'
+ERROR 2025-09-26 14:49:35,237 log 21012 21836 Internal Server Error: /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/
+ERROR 2025-09-26 14:49:35,239 basehttp 21012 21836 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 500 51
+INFO 2025-09-26 14:51:16,198 basehttp 21012 17864 "GET /api/connections/355258c9-49f6-4451-851a-0aa6ffe3e506/ HTTP/1.1" 200 234
+INFO 2025-09-26 14:51:16,224 utils 21012 17864 Attempting to connect to SQLite DB at path: 'mis_db.db'
+INFO 2025-09-26 14:51:16,250 basehttp 21012 17864 "GET /api/connections/355258c9-49f6-4451-851a-0aa6ffe3e506/tables/all/ HTTP/1.1" 200 195
+INFO 2025-09-26 14:51:20,518 utils 21012 17864 Attempting to connect to SQLite DB at path: 'mis_db.db'
+INFO 2025-09-26 14:51:20,536 basehttp 21012 17864 "POST /api/connections/355258c9-49f6-4451-851a-0aa6ffe3e506/test/ HTTP/1.1" 200 69
+INFO 2025-09-26 14:51:20,556 basehttp 21012 17864 "GET /api/connections/ HTTP/1.1" 200 457
+INFO 2025-09-26 14:51:23,470 basehttp 21012 17864 "GET /home/ HTTP/1.1" 200 34808
+WARNING 2025-09-26 14:51:23,513 log 21012 17864 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 14:51:23,514 basehttp 21012 17864 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 15:13:53,072 autoreload 21012 18092 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py changed, reloading.
+INFO 2025-09-26 15:13:55,012 apps 14564 13332 MIS app signals loaded successfully
+INFO 2025-09-26 15:13:55,048 autoreload 14564 13332 Watching for file changes with StatReloader
+INFO 2025-09-26 15:14:04,792 basehttp 14564 23576 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 15:14:04,858 basehttp 14564 23576 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 15:14:04,864 basehttp 14564 3372 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:14:04,874 basehttp 14564 23576 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 15:14:04,874 basehttp 14564 3372 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 15:14:04,877 basehttp 14564 21000 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+WARNING 2025-09-26 15:14:06,126 log 14564 3372 Not Found: /favicon.ico
+WARNING 2025-09-26 15:14:06,130 basehttp 14564 3372 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:14:10,830 basehttp 14564 23576 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+ERROR 2025-09-26 15:14:10,849 report_views 14564 3372 Error getting columns: No ExternalConnection matches the given query.
+INFO 2025-09-26 15:14:10,860 basehttp 14564 3372 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 74
+INFO 2025-09-26 15:14:25,107 basehttp 14564 23576 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 15:14:25,169 basehttp 14564 3372 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 15:14:25,332 log 14564 3372 Not Found: /favicon.ico
+WARNING 2025-09-26 15:14:25,332 basehttp 14564 3372 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:14:26,549 basehttp 14564 23576 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 15:14:26,621 basehttp 14564 3372 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 15:14:26,627 basehttp 14564 3372 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:14:26,631 basehttp 14564 21000 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 15:14:26,757 basehttp 14564 21000 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 15:14:26,792 log 14564 21000 Not Found: /favicon.ico
+WARNING 2025-09-26 15:14:26,794 basehttp 14564 21000 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:14:37,239 basehttp 14564 23576 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 15:14:37,299 basehttp 14564 21000 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 15:14:37,303 basehttp 14564 3372 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:14:37,311 basehttp 14564 15240 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 15:14:37,311 basehttp 14564 21000 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 15:14:37,314 basehttp 14564 23576 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+WARNING 2025-09-26 15:14:37,458 log 14564 21000 Not Found: /favicon.ico
+WARNING 2025-09-26 15:14:37,459 basehttp 14564 21000 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:14:39,816 basehttp 14564 23576 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+ERROR 2025-09-26 15:14:39,832 report_views 14564 21000 Error getting columns: No ExternalConnection matches the given query.
+INFO 2025-09-26 15:14:39,841 basehttp 14564 21000 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 74
+INFO 2025-09-26 15:16:44,057 autoreload 14564 13332 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 15:16:45,860 apps 16128 24584 MIS app signals loaded successfully
+INFO 2025-09-26 15:16:45,895 autoreload 16128 24584 Watching for file changes with StatReloader
+INFO 2025-09-26 15:16:50,575 basehttp 16128 25276 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 15:16:50,621 basehttp 16128 25276 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 15:16:50,626 basehttp 16128 20512 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:16:50,639 basehttp 16128 25276 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 15:16:50,640 basehttp 16128 23820 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 15:16:50,642 basehttp 16128 20512 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 15:16:50,873 log 16128 20512 Not Found: /favicon.ico
+WARNING 2025-09-26 15:16:50,877 basehttp 16128 20512 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:16:54,860 basehttp 16128 20512 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+ERROR 2025-09-26 15:16:54,882 report_views 16128 20512 Error getting columns: No ExternalConnection matches the given query.
+INFO 2025-09-26 15:16:54,893 basehttp 16128 20512 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 74
+INFO 2025-09-26 15:47:46,762 basehttp 16128 21744 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 15:47:46,821 basehttp 16128 21744 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 15:47:46,825 basehttp 16128 21744 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:47:46,836 basehttp 16128 21744 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 15:47:46,836 basehttp 16128 11324 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 15:47:46,842 basehttp 16128 14092 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+WARNING 2025-09-26 15:47:48,330 log 16128 11324 Not Found: /favicon.ico
+WARNING 2025-09-26 15:47:48,332 basehttp 16128 11324 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:48:45,291 autoreload 16128 24584 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 15:48:47,157 apps 10932 10824 MIS app signals loaded successfully
+INFO 2025-09-26 15:48:47,171 autoreload 10932 10824 Watching for file changes with StatReloader
+INFO 2025-09-26 15:52:20,370 autoreload 10932 10824 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\external_db.py changed, reloading.
+INFO 2025-09-26 15:52:22,535 apps 816 10576 MIS app signals loaded successfully
+INFO 2025-09-26 15:52:22,559 autoreload 816 10576 Watching for file changes with StatReloader
+INFO 2025-09-26 15:52:50,058 autoreload 816 10576 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\external_db.py changed, reloading.
+INFO 2025-09-26 15:52:51,900 apps 23160 16684 MIS app signals loaded successfully
+INFO 2025-09-26 15:52:51,931 autoreload 23160 16684 Watching for file changes with StatReloader
+INFO 2025-09-26 15:53:17,215 autoreload 23160 16684 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\external_db.py changed, reloading.
+INFO 2025-09-26 15:53:19,207 apps 23048 15896 MIS app signals loaded successfully
+INFO 2025-09-26 15:53:19,229 autoreload 23048 15896 Watching for file changes with StatReloader
+INFO 2025-09-26 15:53:25,963 apps 23832 10524 MIS app signals loaded successfully
+INFO 2025-09-26 15:53:26,778 apps 8512 20268 MIS app signals loaded successfully
+INFO 2025-09-26 15:53:26,794 autoreload 8512 20268 Watching for file changes with StatReloader
+INFO 2025-09-26 15:53:33,649 basehttp 8512 15772 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 15:53:33,716 basehttp 8512 15772 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 15:53:33,722 basehttp 8512 16568 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:53:33,724 basehttp 8512 15772 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 15:53:33,728 basehttp 8512 17244 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 15:53:33,728 basehttp 8512 16568 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+WARNING 2025-09-26 15:53:35,047 log 8512 17244 Not Found: /favicon.ico
+WARNING 2025-09-26 15:53:35,048 basehttp 8512 17244 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:53:41,885 basehttp 8512 17244 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+ERROR 2025-09-26 15:53:41,913 report_views 8512 17244 Error getting columns: No ExternalConnection matches the given query.
+INFO 2025-09-26 15:53:41,925 basehttp 8512 17244 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 74
+INFO 2025-09-26 15:53:45,160 basehttp 8512 17244 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 15:53:45,219 basehttp 8512 17244 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 15:53:45,231 basehttp 8512 17244 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:53:45,233 basehttp 8512 19408 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 15:53:45,233 basehttp 8512 15772 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 15:53:45,233 basehttp 8512 16568 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+WARNING 2025-09-26 15:53:45,391 log 8512 17244 Not Found: /favicon.ico
+WARNING 2025-09-26 15:53:45,392 basehttp 8512 17244 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:53:46,301 basehttp 8512 15772 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 15:53:46,358 basehttp 8512 17244 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 15:53:46,506 log 8512 17244 Not Found: /favicon.ico
+WARNING 2025-09-26 15:53:46,508 basehttp 8512 17244 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:53:54,089 basehttp 8512 15772 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 15:53:54,166 basehttp 8512 17244 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 15:53:54,166 basehttp 8512 16568 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 15:53:54,168 basehttp 8512 19408 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 15:53:54,311 basehttp 8512 17244 "GET /api/connections/ HTTP/1.1" 200 2
+WARNING 2025-09-26 15:53:54,357 log 8512 17244 Not Found: /favicon.ico
+WARNING 2025-09-26 15:53:54,362 basehttp 8512 17244 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 15:56:17,306 autoreload 8512 20268 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\external_db.py changed, reloading.
+INFO 2025-09-26 15:56:19,321 apps 23264 2632 MIS app signals loaded successfully
+INFO 2025-09-26 15:56:19,352 autoreload 23264 2632 Watching for file changes with StatReloader
+INFO 2025-09-26 15:58:26,865 apps 19920 15100 MIS app signals loaded successfully
+INFO 2025-09-26 16:32:37,059 apps 10256 13408 MIS app signals loaded successfully
+INFO 2025-09-26 16:32:38,147 apps 17856 11144 MIS app signals loaded successfully
+INFO 2025-09-26 16:32:38,183 autoreload 17856 11144 Watching for file changes with StatReloader
+INFO 2025-09-26 16:32:45,040 basehttp 17856 6060 "GET / HTTP/1.1" 302 0
+INFO 2025-09-26 16:32:45,054 basehttp 17856 6060 "GET /home/ HTTP/1.1" 302 0
+INFO 2025-09-26 16:32:45,074 basehttp 17856 6060 "GET /login/?next=/home/ HTTP/1.1" 200 6952
+WARNING 2025-09-26 16:32:45,345 log 17856 6060 Not Found: /favicon.ico
+WARNING 2025-09-26 16:32:45,345 basehttp 17856 6060 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 16:32:57,221 signals 17856 6060 User logged in: user5
+INFO 2025-09-26 16:32:57,248 utils 17856 6060 User user5 performed login on user 1d7fa870-a11c-41ea-a099-a941543c500e
+INFO 2025-09-26 16:32:57,288 basehttp 17856 6060 "POST /login/?next=/home/ HTTP/1.1" 302 0
+INFO 2025-09-26 16:32:57,353 basehttp 17856 6060 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 16:32:57,406 basehttp 17856 6060 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 16:33:04,815 basehttp 17856 6060 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 16:33:04,868 basehttp 17856 6060 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 16:33:04,877 basehttp 17856 6060 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+INFO 2025-09-26 16:33:04,965 basehttp 17856 6060 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 16:33:13,878 basehttp 17856 6060 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 16:33:15,971 basehttp 17856 6060 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 16:33:16,022 basehttp 17856 6060 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 16:33:16,044 basehttp 17856 10668 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 16:33:16,047 basehttp 17856 6060 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 16:33:16,047 basehttp 17856 23104 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 16:33:20,660 basehttp 17856 23104 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+ERROR 2025-09-26 16:33:20,716 report_views 17856 23104 Error getting columns: No ExternalConnection matches the given query.
+INFO 2025-09-26 16:33:20,723 basehttp 17856 23104 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 74
+WARNING 2025-09-26 16:34:11,435 log 17856 23104 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:34:11,436 basehttp 17856 23104 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:34:28,313 basehttp 17856 23104 "GET /report-builder/ HTTP/1.1" 200 58155
+WARNING 2025-09-26 16:34:28,418 log 17856 23104 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:34:28,421 basehttp 17856 23104 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:44:26,180 basehttp 17856 8444 "GET /database-management/ HTTP/1.1" 200 75771
+INFO 2025-09-26 16:44:26,245 basehttp 17856 8444 "GET /static/js/toast-notifications.js HTTP/1.1" 304 0
+WARNING 2025-09-26 16:44:26,297 log 17856 8444 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:44:26,300 basehttp 17856 8444 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:44:26,374 basehttp 17856 8444 "GET /api/connections/ HTTP/1.1" 200 457
+INFO 2025-09-26 16:45:07,033 signals 17856 8444 Database connection created: pg_bitopi by safat
+INFO 2025-09-26 16:45:07,033 signals 17856 8444 Background tasks not available for connection testing
+INFO 2025-09-26 16:45:07,052 basehttp 17856 8444 "POST /api/connections/ HTTP/1.1" 201 175
+INFO 2025-09-26 16:45:07,080 basehttp 17856 8444 "GET /api/connections/ HTTP/1.1" 200 684
+INFO 2025-09-26 16:45:07,111 basehttp 17856 8444 "GET /api/connections/71f7e302-0211-4310-8446-05fbc003446a/ HTTP/1.1" 200 264
+INFO 2025-09-26 16:45:07,295 basehttp 17856 8444 "GET /api/connections/71f7e302-0211-4310-8446-05fbc003446a/tables/all/ HTTP/1.1" 200 31
+INFO 2025-09-26 16:45:11,936 basehttp 17856 8444 "POST /api/connections/71f7e302-0211-4310-8446-05fbc003446a/test/ HTTP/1.1" 200 70
+INFO 2025-09-26 16:45:11,965 basehttp 17856 8444 "GET /api/connections/ HTTP/1.1" 200 684
+INFO 2025-09-26 16:45:19,133 basehttp 17856 8444 "GET /home/ HTTP/1.1" 200 34808
+WARNING 2025-09-26 16:45:19,232 log 17856 8444 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:45:19,232 basehttp 17856 8444 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:45:20,198 basehttp 17856 8444 "GET /data-management/ HTTP/1.1" 200 35698
+INFO 2025-09-26 16:45:20,260 basehttp 17856 23980 "GET /static/js/data_management.js HTTP/1.1" 304 0
+WARNING 2025-09-26 16:45:20,274 log 17856 8444 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:45:20,274 basehttp 17856 8444 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:45:20,356 basehttp 17856 8444 "GET /api/connections/ HTTP/1.1" 200 684
+INFO 2025-09-26 16:45:25,895 basehttp 17856 8444 "GET /api/data/visible-tables/71f7e302-0211-4310-8446-05fbc003446a/ HTTP/1.1" 200 2
+INFO 2025-09-26 16:45:57,328 basehttp 17856 8444 "POST /api/data/inspect-file/ HTTP/1.1" 200 145
+WARNING 2025-09-26 16:46:08,885 data_views 17856 8444 [safat] UTF-8 decoding failed. Retrying with 'latin-1'.
+INFO 2025-09-26 16:47:26,249 basehttp 17856 8444 "POST /api/analyze_upload/ HTTP/1.1" 200 30290
+WARNING 2025-09-26 16:48:19,581 data_views 17856 9460 [safat] UTF-8 decoding failed. Retrying with 'latin-1'.
+INFO 2025-09-26 16:49:13,479 basehttp 17856 9460 "POST /api/create_table_from_import/ HTTP/1.1" 200 105
+INFO 2025-09-26 16:49:15,987 basehttp 17856 9460 "GET /api/data/visible-tables/71f7e302-0211-4310-8446-05fbc003446a/ HTTP/1.1" 200 22
+INFO 2025-09-26 16:49:16,204 basehttp 17856 9460 "GET /api/data/get-table-data/71f7e302-0211-4310-8446-05fbc003446a/comm_shipment_data/ HTTP/1.1" 200 1533201
+INFO 2025-09-26 16:51:10,911 basehttp 17856 9460 "GET /home/ HTTP/1.1" 200 34808
+WARNING 2025-09-26 16:51:10,968 log 17856 9460 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:51:10,970 basehttp 17856 9460 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:51:12,077 basehttp 17856 9460 "GET /report-builder/ HTTP/1.1" 200 58597
+INFO 2025-09-26 16:51:12,107 basehttp 17856 15712 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 304 0
+INFO 2025-09-26 16:51:12,111 basehttp 17856 9612 "GET /static/css/report_builder.css HTTP/1.1" 304 0
+INFO 2025-09-26 16:51:12,112 basehttp 17856 8440 "GET /static/js/report_builder_django.js HTTP/1.1" 304 0
+INFO 2025-09-26 16:51:12,113 basehttp 17856 24704 "GET /static/js/data_prep.js HTTP/1.1" 304 0
+WARNING 2025-09-26 16:51:12,117 log 17856 9460 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:51:12,118 basehttp 17856 9460 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:51:17,111 basehttp 17856 9460 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 293
+INFO 2025-09-26 16:51:17,268 basehttp 17856 9460 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 15901
+INFO 2025-09-26 16:51:24,677 basehttp 17856 7988 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 16:51:24,721 basehttp 17856 7988 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 16:51:24,736 basehttp 17856 3280 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 16:51:24,754 basehttp 17856 24972 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 16:51:24,755 basehttp 17856 18820 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+WARNING 2025-09-26 16:51:24,764 log 17856 7988 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+INFO 2025-09-26 16:51:24,766 basehttp 17856 7752 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 16:51:24,769 basehttp 17856 7988 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 16:51:24,894 log 17856 7988 Not Found: /favicon.ico
+WARNING 2025-09-26 16:51:24,895 basehttp 17856 7988 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 16:51:30,361 basehttp 17856 7988 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+ERROR 2025-09-26 16:51:30,371 report_views 17856 7988 Error getting columns: No ExternalConnection matches the given query.
+INFO 2025-09-26 16:51:30,377 basehttp 17856 7988 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 74
+INFO 2025-09-26 16:52:43,744 basehttp 17856 9460 "GET /user-management/ HTTP/1.1" 200 159630
+WARNING 2025-09-26 16:52:43,787 log 17856 9460 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 16:52:43,790 basehttp 17856 9460 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 16:52:48,334 basehttp 17856 9460 "GET /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/ HTTP/1.1" 200 1106
+INFO 2025-09-26 16:52:48,348 basehttp 17856 9460 "GET /api/connections/ HTTP/1.1" 200 684
+INFO 2025-09-26 16:52:51,633 basehttp 17856 9460 "GET /api/connections/7fda8241-2d25-447f-a955-9286bedd792e/tables/all/ HTTP/1.1" 200 322
+INFO 2025-09-26 16:52:59,232 basehttp 17856 9460 "POST /api/groups/f90bfeda-bb38-4993-a30f-f0031a34d904/permissions/database/update/ HTTP/1.1" 200 92
+INFO 2025-09-26 17:54:51,415 autoreload 17856 11144 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\permissions.py changed, reloading.
+INFO 2025-09-26 17:54:55,942 apps 1504 17756 MIS app signals loaded successfully
+INFO 2025-09-26 17:54:56,020 autoreload 1504 17756 Watching for file changes with StatReloader
+INFO 2025-09-26 17:55:54,619 autoreload 1504 17756 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\utils.py changed, reloading.
+INFO 2025-09-26 17:55:55,939 apps 9376 10056 MIS app signals loaded successfully
+INFO 2025-09-26 17:55:55,958 autoreload 9376 10056 Watching for file changes with StatReloader
+INFO 2025-09-26 17:56:05,950 autoreload 9376 10056 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\utils.py changed, reloading.
+INFO 2025-09-26 17:56:07,605 apps 6544 2808 MIS app signals loaded successfully
+INFO 2025-09-26 17:56:07,623 autoreload 6544 2808 Watching for file changes with StatReloader
+INFO 2025-09-26 17:57:14,229 autoreload 6544 2808 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 17:57:15,867 apps 19188 20940 MIS app signals loaded successfully
+INFO 2025-09-26 17:57:15,888 autoreload 19188 20940 Watching for file changes with StatReloader
+INFO 2025-09-26 18:05:46,437 apps 2808 24024 MIS app signals loaded successfully
+INFO 2025-09-26 18:05:48,479 apps 15472 16076 MIS app signals loaded successfully
+INFO 2025-09-26 18:05:48,510 autoreload 15472 16076 Watching for file changes with StatReloader
+INFO 2025-09-26 18:05:56,060 basehttp 15472 15424 "GET /user-management/ HTTP/1.1" 200 159630
+INFO 2025-09-26 18:05:56,160 basehttp 15472 15424 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 18:05:56,619 log 15472 18632 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:05:56,622 basehttp 15472 18632 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 18:05:56,640 log 15472 15424 Not Found: /favicon.ico
+WARNING 2025-09-26 18:05:56,646 basehttp 15472 15424 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 18:06:04,318 basehttp 15472 3788 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 18:06:04,434 basehttp 15472 8824 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:06:04,434 basehttp 15472 3788 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+WARNING 2025-09-26 18:06:04,501 log 15472 3788 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:06:04,507 basehttp 15472 3788 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:06:04,534 basehttp 15472 3540 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 18:06:04,536 basehttp 15472 10100 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 18:06:04,626 basehttp 15472 22972 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+WARNING 2025-09-26 18:06:05,937 log 15472 22972 Not Found: /favicon.ico
+WARNING 2025-09-26 18:06:05,937 basehttp 15472 22972 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 18:06:10,924 basehttp 15472 22972 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 18:06:12,336 basehttp 15472 22972 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 2763
+INFO 2025-09-26 18:06:19,356 basehttp 15472 22972 "GET /home/ HTTP/1.1" 200 34703
+WARNING 2025-09-26 18:06:19,446 log 15472 22972 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:06:19,448 basehttp 15472 22972 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:06:20,946 basehttp 15472 22972 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 18:06:21,029 basehttp 15472 10100 "GET /static/js/data_management.js HTTP/1.1" 304 0
+WARNING 2025-09-26 18:06:21,050 log 15472 22972 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:06:21,053 basehttp 15472 22972 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:06:21,147 basehttp 15472 22972 "GET /api/connections/ HTTP/1.1" 200 2
+INFO 2025-09-26 18:08:13,172 basehttp 15472 22972 "GET /report-builder/ HTTP/1.1" 200 58155
+WARNING 2025-09-26 18:08:13,281 log 15472 22972 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:08:13,285 basehttp 15472 22972 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:08:25,694 basehttp 15472 22972 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 18:08:25,812 basehttp 15472 22972 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 2763
+WARNING 2025-09-26 18:08:48,696 log 15472 22972 Forbidden: /api/reports/execute/
+WARNING 2025-09-26 18:08:48,698 basehttp 15472 22972 "POST /api/reports/execute/ HTTP/1.1" 403 50
+INFO 2025-09-26 18:09:20,285 basehttp 15472 15424 "GET /user-management/ HTTP/1.1" 200 159630
+INFO 2025-09-26 18:09:20,349 basehttp 15472 15424 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 18:09:20,385 log 15472 18632 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:09:20,389 basehttp 15472 18632 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 18:09:20,564 log 15472 18632 Not Found: /favicon.ico
+WARNING 2025-09-26 18:09:20,566 basehttp 15472 18632 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 18:09:23,415 basehttp 15472 18632 "GET /dashboard-management/ HTTP/1.1" 200 34802
+WARNING 2025-09-26 18:09:23,484 log 15472 18632 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:09:23,486 basehttp 15472 18632 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:09:25,293 basehttp 15472 18632 "GET /report-builder/ HTTP/1.1" 200 58597
+WARNING 2025-09-26 18:09:25,382 log 15472 18632 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:09:25,382 basehttp 15472 18632 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:09:33,962 basehttp 15472 18632 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 293
+INFO 2025-09-26 18:09:34,144 basehttp 15472 18632 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 15901
+INFO 2025-09-26 18:09:42,240 basehttp 15472 18632 "POST /api/reports/execute/ HTTP/1.1" 200 7000
+INFO 2025-09-26 18:16:53,295 autoreload 15472 16076 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\permissions.py changed, reloading.
+INFO 2025-09-26 18:16:56,596 apps 19748 15520 MIS app signals loaded successfully
+INFO 2025-09-26 18:16:56,621 autoreload 19748 15520 Watching for file changes with StatReloader
+INFO 2025-09-26 18:19:03,853 autoreload 19748 15520 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 18:19:06,964 apps 21880 11168 MIS app signals loaded successfully
+INFO 2025-09-26 18:19:06,993 autoreload 21880 11168 Watching for file changes with StatReloader
+INFO 2025-09-26 18:21:25,104 autoreload 21880 11168 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 18:21:28,168 apps 2992 13808 MIS app signals loaded successfully
+INFO 2025-09-26 18:21:28,216 autoreload 2992 13808 Watching for file changes with StatReloader
+INFO 2025-09-26 18:24:43,605 autoreload 2992 13808 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:24:46,395 apps 9532 15148 MIS app signals loaded successfully
+INFO 2025-09-26 18:24:46,422 autoreload 9532 15148 Watching for file changes with StatReloader
+INFO 2025-09-26 18:25:38,736 autoreload 9532 15148 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 18:25:41,781 apps 432 11144 MIS app signals loaded successfully
+INFO 2025-09-26 18:25:41,830 autoreload 432 11144 Watching for file changes with StatReloader
+INFO 2025-09-26 18:27:26,303 autoreload 432 11144 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:27:29,332 apps 16268 2200 MIS app signals loaded successfully
+INFO 2025-09-26 18:27:29,353 autoreload 16268 2200 Watching for file changes with StatReloader
+INFO 2025-09-26 18:32:31,895 autoreload 16268 2200 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:32:34,845 apps 10276 20460 MIS app signals loaded successfully
+INFO 2025-09-26 18:32:34,887 autoreload 10276 20460 Watching for file changes with StatReloader
+INFO 2025-09-26 18:33:29,580 autoreload 10276 20460 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:33:32,645 apps 19540 14432 MIS app signals loaded successfully
+INFO 2025-09-26 18:33:32,685 autoreload 19540 14432 Watching for file changes with StatReloader
+INFO 2025-09-26 18:33:45,621 autoreload 19540 14432 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:33:48,633 apps 14624 20468 MIS app signals loaded successfully
+INFO 2025-09-26 18:33:48,665 autoreload 14624 20468 Watching for file changes with StatReloader
+INFO 2025-09-26 18:34:43,711 autoreload 14624 20468 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\views.py changed, reloading.
+INFO 2025-09-26 18:34:46,481 apps 2716 3920 MIS app signals loaded successfully
+INFO 2025-09-26 18:34:46,523 autoreload 2716 3920 Watching for file changes with StatReloader
+INFO 2025-09-26 18:36:08,087 autoreload 2716 3920 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:36:10,784 apps 10156 16772 MIS app signals loaded successfully
+INFO 2025-09-26 18:36:10,818 autoreload 10156 16772 Watching for file changes with StatReloader
+INFO 2025-09-26 18:37:28,009 autoreload 10156 16772 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:37:29,624 apps 5832 17756 MIS app signals loaded successfully
+INFO 2025-09-26 18:37:29,644 autoreload 5832 17756 Watching for file changes with StatReloader
+INFO 2025-09-26 18:39:48,448 apps 10060 7580 MIS app signals loaded successfully
+INFO 2025-09-26 18:39:49,349 apps 4292 15352 MIS app signals loaded successfully
+INFO 2025-09-26 18:39:49,369 autoreload 4292 15352 Watching for file changes with StatReloader
+INFO 2025-09-26 18:40:00,562 basehttp 4292 1224 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 18:40:00,615 basehttp 4292 1224 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 18:40:00,623 basehttp 4292 1224 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:40:00,637 basehttp 4292 7440 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 18:40:00,637 basehttp 4292 10056 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 18:40:00,643 basehttp 4292 15100 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 18:40:00,651 log 4292 18992 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:40:00,656 basehttp 4292 18992 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 18:40:02,014 log 4292 18992 Not Found: /favicon.ico
+WARNING 2025-09-26 18:40:02,015 basehttp 4292 18992 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 18:40:03,204 basehttp 4292 18992 "GET /home/ HTTP/1.1" 200 34703
+WARNING 2025-09-26 18:40:03,261 log 4292 18992 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:40:03,261 basehttp 4292 18992 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:40:07,458 basehttp 4292 18992 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 18:40:07,492 basehttp 4292 18992 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 18:40:07,508 log 4292 15100 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:40:07,510 basehttp 4292 15100 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 18:40:07,698 log 4292 15100 Not Found: /favicon.ico
+WARNING 2025-09-26 18:40:07,699 basehttp 4292 15100 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 18:40:15,551 basehttp 4292 15100 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 18:40:15,584 basehttp 4292 15100 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 18:40:15,594 basehttp 4292 10056 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:40:15,602 basehttp 4292 15100 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+WARNING 2025-09-26 18:40:15,612 log 4292 18992 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:40:15,612 basehttp 4292 18992 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:40:15,790 basehttp 4292 18992 "GET /api/connections/ HTTP/1.1" 200 248
+ERROR 2025-09-26 18:40:19,483 data_views 4292 18992 Error in get_visible_tables: No ExternalConnection matches the given query.
+INFO 2025-09-26 18:40:19,492 basehttp 4292 18992 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 2
+INFO 2025-09-26 18:44:18,328 basehttp 4292 18992 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 18:44:18,374 basehttp 4292 18992 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 18:44:18,399 basehttp 4292 1224 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 18:44:18,400 basehttp 4292 15100 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:44:18,401 basehttp 4292 10056 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 18:44:18,403 basehttp 4292 7440 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 18:44:18,409 log 4292 18992 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:44:18,412 basehttp 4292 18992 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+ERROR 2025-09-26 18:44:27,227 data_views 4292 18992 Error in get_visible_tables: No ExternalConnection matches the given query.
+INFO 2025-09-26 18:44:27,235 basehttp 4292 18992 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 2
+INFO 2025-09-26 18:44:33,099 basehttp 4292 18992 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 18:44:33,124 basehttp 4292 18992 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 18:44:33,132 basehttp 4292 18992 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:44:33,135 basehttp 4292 15100 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 18:44:33,142 basehttp 4292 7440 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 18:44:33,147 basehttp 4292 10056 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 18:44:33,156 log 4292 1224 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:44:33,157 basehttp 4292 1224 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 18:44:33,296 log 4292 1224 Not Found: /favicon.ico
+WARNING 2025-09-26 18:44:33,298 basehttp 4292 1224 "GET /favicon.ico HTTP/1.1" 404 21510
+ERROR 2025-09-26 18:44:37,282 data_views 4292 1224 Error in get_visible_tables: No ExternalConnection matches the given query.
+INFO 2025-09-26 18:44:37,291 basehttp 4292 1224 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 2
+INFO 2025-09-26 18:51:00,747 autoreload 4292 15352 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:51:03,608 apps 21244 14256 MIS app signals loaded successfully
+INFO 2025-09-26 18:51:03,634 autoreload 21244 14256 Watching for file changes with StatReloader
+INFO 2025-09-26 18:53:48,991 autoreload 21244 14256 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 18:53:51,933 apps 15640 3752 MIS app signals loaded successfully
+INFO 2025-09-26 18:53:51,960 autoreload 15640 3752 Watching for file changes with StatReloader
+INFO 2025-09-26 18:54:45,119 autoreload 15640 3752 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 18:54:48,102 apps 6204 5704 MIS app signals loaded successfully
+INFO 2025-09-26 18:54:48,167 autoreload 6204 5704 Watching for file changes with StatReloader
+INFO 2025-09-26 18:55:37,930 autoreload 6204 5704 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\data_views.py changed, reloading.
+INFO 2025-09-26 18:55:40,788 apps 7144 24544 MIS app signals loaded successfully
+INFO 2025-09-26 18:55:40,838 autoreload 7144 24544 Watching for file changes with StatReloader
+INFO 2025-09-26 18:55:54,835 apps 10576 23364 MIS app signals loaded successfully
+INFO 2025-09-26 18:55:56,617 apps 7460 23848 MIS app signals loaded successfully
+INFO 2025-09-26 18:55:56,649 autoreload 7460 23848 Watching for file changes with StatReloader
+INFO 2025-09-26 18:56:06,619 basehttp 7460 19944 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 18:56:06,699 basehttp 7460 19944 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 18:56:06,716 basehttp 7460 6544 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:56:06,736 basehttp 7460 17512 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 18:56:06,741 basehttp 7460 23184 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+INFO 2025-09-26 18:56:06,746 basehttp 7460 20104 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+WARNING 2025-09-26 18:56:06,747 log 7460 19944 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:56:06,769 basehttp 7460 19944 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 18:56:08,065 log 7460 19944 Not Found: /favicon.ico
+WARNING 2025-09-26 18:56:08,067 basehttp 7460 19944 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 18:56:14,520 basehttp 7460 19944 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 18:56:14,878 basehttp 7460 19944 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 2763
+INFO 2025-09-26 18:56:17,749 basehttp 7460 19944 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 18:56:17,814 basehttp 7460 19944 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 18:56:17,855 log 7460 20104 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:56:17,857 basehttp 7460 20104 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:56:19,534 basehttp 7460 20104 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 18:56:19,584 basehttp 7460 20104 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 18:56:19,597 basehttp 7460 19944 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:56:19,604 basehttp 7460 23184 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+WARNING 2025-09-26 18:56:19,617 log 7460 20104 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:56:19,619 basehttp 7460 20104 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:56:19,751 basehttp 7460 20104 "GET /api/connections/ HTTP/1.1" 200 248
+INFO 2025-09-26 18:56:22,537 basehttp 7460 20104 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 18:56:24,108 basehttp 7460 20104 "GET /api/data/get-table-data/7fda8241-2d25-447f-a955-9286bedd792e/cpm_data/ HTTP/1.1" 200 50141
+INFO 2025-09-26 18:56:26,223 basehttp 7460 20104 "GET /api/data/get-table-data/7fda8241-2d25-447f-a955-9286bedd792e/unit_name/ HTTP/1.1" 200 597
+INFO 2025-09-26 18:56:37,722 basehttp 7460 20104 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 18:56:37,792 basehttp 7460 20104 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 18:56:37,831 log 7460 23184 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:56:37,833 basehttp 7460 23184 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:56:51,825 basehttp 7460 23184 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 18:56:51,884 basehttp 7460 23184 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 18:56:51,918 basehttp 7460 20104 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 18:56:51,926 basehttp 7460 6544 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 18:56:51,929 basehttp 7460 19944 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 18:56:51,930 basehttp 7460 17512 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 18:56:51,941 log 7460 23184 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 18:56:51,942 basehttp 7460 23184 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 18:56:55,232 basehttp 7460 23184 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 18:56:55,347 basehttp 7460 23184 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 2763
+WARNING 2025-09-26 18:57:06,412 log 7460 23184 Forbidden: /api/reports/execute/
+WARNING 2025-09-26 18:57:06,417 basehttp 7460 23184 "POST /api/reports/execute/ HTTP/1.1" 403 50
+INFO 2025-09-26 19:00:14,588 autoreload 7460 23848 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 19:00:17,482 apps 21808 20732 MIS app signals loaded successfully
+INFO 2025-09-26 19:00:17,503 autoreload 21808 20732 Watching for file changes with StatReloader
+INFO 2025-09-26 19:03:02,578 apps 11808 16520 MIS app signals loaded successfully
+INFO 2025-09-26 19:03:04,630 apps 3196 16320 MIS app signals loaded successfully
+INFO 2025-09-26 19:03:04,671 autoreload 3196 16320 Watching for file changes with StatReloader
+INFO 2025-09-26 19:03:10,864 basehttp 3196 10056 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 19:03:10,944 basehttp 3196 10056 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 19:03:10,983 basehttp 3196 12476 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 19:03:10,986 basehttp 3196 19444 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 19:03:10,987 basehttp 3196 13508 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 19:03:10,992 basehttp 3196 22888 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 19:03:11,057 log 3196 10056 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 19:03:11,057 basehttp 3196 10056 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 19:03:11,837 log 3196 10056 Not Found: /favicon.ico
+WARNING 2025-09-26 19:03:11,837 basehttp 3196 10056 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 19:03:17,763 basehttp 3196 10056 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 19:03:18,154 basehttp 3196 10056 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 2763
+ERROR 2025-09-26 19:03:28,959 report_builder 3196 10056 Report building error: No ExternalConnection matches the given query.
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\shortcuts.py", line 85, in get_object_or_404
+    return queryset.get(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\db\models\query.py", line 637, in get
+    raise self.model.DoesNotExist(
+mis_app.models.ExternalConnection.DoesNotExist: ExternalConnection matching query does not exist.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\report_builder.py", line 108, in build_advanced_report
+    connection_obj = get_object_or_404(ExternalConnection, id=connection_id, owner=user)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\venv\Lib\site-packages\django\shortcuts.py", line 87, in get_object_or_404
+    raise Http404(
+django.http.response.Http404: No ExternalConnection matches the given query.
+WARNING 2025-09-26 19:03:29,029 log 3196 10056 Bad Request: /api/reports/execute/
+WARNING 2025-09-26 19:03:29,029 basehttp 3196 10056 "POST /api/reports/execute/ HTTP/1.1" 400 89
+INFO 2025-09-26 19:22:16,929 autoreload 3196 16320 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 19:22:19,479 apps 13008 10876 MIS app signals loaded successfully
+INFO 2025-09-26 19:22:19,520 autoreload 13008 10876 Watching for file changes with StatReloader
+INFO 2025-09-26 20:13:45,901 autoreload 13008 10876 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\report_views.py changed, reloading.
+INFO 2025-09-26 20:13:48,752 apps 4244 5572 MIS app signals loaded successfully
+INFO 2025-09-26 20:13:48,777 autoreload 4244 5572 Watching for file changes with StatReloader
+INFO 2025-09-26 20:18:25,780 autoreload 4244 5572 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\report_builder.py changed, reloading.
+INFO 2025-09-26 20:18:28,435 apps 11280 18480 MIS app signals loaded successfully
+INFO 2025-09-26 20:18:28,466 autoreload 11280 18480 Watching for file changes with StatReloader
+INFO 2025-09-26 20:18:50,988 autoreload 11280 18480 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\report_builder.py changed, reloading.
+INFO 2025-09-26 20:18:53,626 apps 13664 9008 MIS app signals loaded successfully
+INFO 2025-09-26 20:18:53,660 autoreload 13664 9008 Watching for file changes with StatReloader
+INFO 2025-09-26 20:19:00,020 autoreload 13664 9008 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\report_builder.py changed, reloading.
+INFO 2025-09-26 20:19:02,929 apps 13192 12064 MIS app signals loaded successfully
+INFO 2025-09-26 20:19:02,985 autoreload 13192 12064 Watching for file changes with StatReloader
+INFO 2025-09-26 20:19:53,202 autoreload 13192 12064 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\report_builder.py changed, reloading.
+INFO 2025-09-26 20:19:55,656 apps 4820 17784 MIS app signals loaded successfully
+INFO 2025-09-26 20:19:55,688 autoreload 4820 17784 Watching for file changes with StatReloader
+INFO 2025-09-26 20:20:52,921 autoreload 4820 17784 C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\mis_app\services\report_builder.py changed, reloading.
+INFO 2025-09-26 20:20:55,715 apps 23980 25152 MIS app signals loaded successfully
+INFO 2025-09-26 20:20:55,747 autoreload 23980 25152 Watching for file changes with StatReloader
+INFO 2025-09-26 20:21:11,747 apps 2628 9080 MIS app signals loaded successfully
+INFO 2025-09-26 20:21:13,676 apps 12488 20244 MIS app signals loaded successfully
+INFO 2025-09-26 20:21:13,707 autoreload 12488 20244 Watching for file changes with StatReloader
+INFO 2025-09-26 20:21:33,070 basehttp 12488 8596 "GET /report-builder/ HTTP/1.1" 200 58155
+INFO 2025-09-26 20:21:33,127 basehttp 12488 8596 "GET /static/css/report_builder.css HTTP/1.1" 200 3552
+INFO 2025-09-26 20:21:33,147 basehttp 12488 20984 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 20:21:33,157 basehttp 12488 21168 "GET /static/js/vendor/Sortable.min.js HTTP/1.1" 200 45092
+INFO 2025-09-26 20:21:33,158 basehttp 12488 5116 "GET /static/js/data_prep.js HTTP/1.1" 200 12935
+INFO 2025-09-26 20:21:33,162 basehttp 12488 3248 "GET /static/js/report_builder_django.js HTTP/1.1" 200 70545
+WARNING 2025-09-26 20:21:33,198 log 12488 2892 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 20:21:33,201 basehttp 12488 2892 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+WARNING 2025-09-26 20:21:34,622 log 12488 2892 Not Found: /favicon.ico
+WARNING 2025-09-26 20:21:34,622 basehttp 12488 2892 "GET /favicon.ico HTTP/1.1" 404 21510
+INFO 2025-09-26 20:21:37,980 basehttp 12488 2892 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 20:21:38,319 basehttp 12488 2892 "POST /api/get_columns_for_tables/ HTTP/1.1" 200 2763
+INFO 2025-09-26 20:21:48,664 basehttp 12488 2892 "POST /api/reports/execute/ HTTP/1.1" 200 6769
+INFO 2025-09-26 20:22:11,331 basehttp 12488 2892 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 20:22:11,403 basehttp 12488 2892 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 20:22:11,441 log 12488 2892 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 20:22:11,444 basehttp 12488 2892 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 20:22:12,995 basehttp 12488 2892 "GET /data-management/ HTTP/1.1" 200 35497
+INFO 2025-09-26 20:22:13,042 basehttp 12488 2892 "GET /static/css/data_management.css HTTP/1.1" 200 2494
+INFO 2025-09-26 20:22:13,052 basehttp 12488 2892 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+INFO 2025-09-26 20:22:13,065 basehttp 12488 5116 "GET /static/js/data_management.js HTTP/1.1" 200 61206
+WARNING 2025-09-26 20:22:13,079 log 12488 3248 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 20:22:13,080 basehttp 12488 3248 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621
+INFO 2025-09-26 20:22:13,228 basehttp 12488 3248 "GET /api/connections/ HTTP/1.1" 200 248
+INFO 2025-09-26 20:22:16,259 basehttp 12488 3248 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 20:22:17,719 basehttp 12488 3248 "GET /api/data/get-table-data/7fda8241-2d25-447f-a955-9286bedd792e/cpm_data/ HTTP/1.1" 200 50141
+WARNING 2025-09-26 20:22:20,460 log 12488 3248 Forbidden: /api/data/table-columns/7fda8241-2d25-447f-a955-9286bedd792e/cpm_data/
+WARNING 2025-09-26 20:22:20,462 basehttp 12488 3248 "GET /api/data/table-columns/7fda8241-2d25-447f-a955-9286bedd792e/cpm_data/ HTTP/1.1" 403 48
+INFO 2025-09-26 20:22:33,161 basehttp 12488 3248 "GET /api/data/get-table-data/7fda8241-2d25-447f-a955-9286bedd792e/buyer_list/ HTTP/1.1" 200 932
+WARNING 2025-09-26 20:22:42,867 log 12488 3248 Forbidden: /api/data/truncate-table/
+WARNING 2025-09-26 20:22:42,869 basehttp 12488 3248 "POST /api/data/truncate-table/ HTTP/1.1" 403 94
+WARNING 2025-09-26 20:22:56,520 log 12488 3248 Forbidden: /api/data/delete-rows/
+WARNING 2025-09-26 20:22:56,521 basehttp 12488 3248 "POST /api/data/delete-rows/ HTTP/1.1" 403 94
+INFO 2025-09-26 20:23:15,594 basehttp 12488 3248 "POST /api/data/inspect-file/ HTTP/1.1" 200 145
+WARNING 2025-09-26 20:23:17,249 log 12488 3248 Forbidden: /api/analyze_upload/
+WARNING 2025-09-26 20:23:17,250 basehttp 12488 3248 "POST /api/analyze_upload/ HTTP/1.1" 403 30
+INFO 2025-09-26 20:23:22,648 basehttp 12488 3248 "GET /api/data/visible-tables/7fda8241-2d25-447f-a955-9286bedd792e/ HTTP/1.1" 200 39
+INFO 2025-09-26 20:23:24,399 basehttp 12488 3248 "GET /home/ HTTP/1.1" 200 34703
+INFO 2025-09-26 20:23:24,477 basehttp 12488 3248 "GET /static/js/toast-notifications.js HTTP/1.1" 200 812
+WARNING 2025-09-26 20:23:24,511 log 12488 5116 Not Found: /.well-known/appspecific/com.chrome.devtools.json
+WARNING 2025-09-26 20:23:24,513 basehttp 12488 5116 "GET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1" 404 21621

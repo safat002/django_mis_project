@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Intelligent Import Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/intelligent_import.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+	<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+		<h3 class="mb-2 mb-md-0">Intelligent Import</h3>
+		<div class="text-md-end">
+			<div id="connection-display-name" class="fw-semibold">No database selected</div>
+			<small id="connection-display-details" class="text-muted d-block">Destination database information will appear here.</small>
+		</div>
+	</div>
+
+	<input type="hidden" id="active-connection-id" value="{{ active_connection.id|default_if_none:'' }}">
+	{{ connections_data|json_script:"intelligent-import-connections" }}
+
+	<div id="progress-text" class="alert alert-info" style="display: none;"></div>
+
+	<div class="workflow-steps">
+		<div class="workflow-step active" id="step-upload">1. Upload</div>
+		<div class="workflow-step" id="step-mapping">2. Mapping</div>
+		<div class="workflow-step" id="step-validate">3. Validate</div>
+		<div class="workflow-step" id="step-done">4. Complete</div>
+	</div>
+
+	<div class="row">
+		<div class="col-lg-8">
+			<div class="card mb-3">
+				<div class="card-body">
+					<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+						<h5 class="mb-0">Import Workflow</h5>
+						<div class="d-flex gap-2">
+							<button id="cancel-import-btn" type="button" disabled class="btn btn-outline-warning btn-sm">Cancel Session</button>
+							<button id="delete-import-btn" type="button" disabled class="btn btn-outline-danger btn-sm">Delete Session</button>
+						</div>
+					</div>
+
+					<div id="upload-step" class="import-step">
+						<p class="text-muted">Start by uploading a CSV or Excel file. We will analyze it and suggest a target table and column mappings.</p>
+						<div id="file-upload-area" class="text-center p-5 border rounded">
+							<input id="import-file" type="file" accept=".csv,.xls,.xlsx" style="display: none;">
+							<button id="browse-import-btn" type="button" class="btn btn-primary">Browse File</button>
+							<p class="text-muted mt-2 mb-0">Or drag and drop a file here.</p>
+						</div>
+						<div id="analysis-results" class="mt-4" style="display: none;">
+							<h6>Analysis Summary</h6>
+							<div id="upload-details"></div>
+							<button id="proceed-mapping-btn" type="button" class="btn btn-success mt-3">Proceed to Column Mapping</button>
+						</div>
+					</div>
+
+					<div id="mapping-step" class="import-step" style="display: none;">
+						<h6>Column Mapping</h6>
+						<p class="text-muted mb-3">Review the auto-detected template and mapping suggestions. Mapping edits are restricted to moderators and admins.</p>
+						<div class="row g-3">
+							<div class="col-lg-4">
+								<div class="card border">
+									<div class="card-body py-3">
+										<h6 class="card-title mb-2">Report Template</h6>
+										<select id="report-template-select" class="form-select form-select-sm">
+										<option value="">Detecting template...</option>
+										</select>
+<div class="d-flex align-items-center gap-2 mt-2">
+  <button id="add-to-template-btn" type="button" class="btn btn-outline-primary btn-sm" style="display:none;">
+    Add to Template
+  </button>
+  <button id="create-template-btn" type="button" class="btn btn-outline-primary btn-sm" style="display:none;">
+    + Create Template
+  </button>
+  <small class="text-muted">Create or extend a template for this report.</small>
+</div>
+
+
+
+										<div class="small mt-2" id="template-detection-message"></div>
+										<div class="alert alert-secondary mt-3 mb-0 py-2 px-3 small" id="mapping-permissions-info" style="display:none;"></div>
+									</div>
+								</div>
+							</div>
+							<div class="col-lg-8">
+								<div id="mapping-readonly-banner" class="alert alert-warning py-2 px-3 small" style="display:none;"></div>
+								<div id="column-mapping-container" class="card border">
+									<div class="card-body p-0"></div>
+								</div>
+								<div class="d-flex justify-content-end mt-3">
+									<button id="save-mapping-btn" type="button" class="btn btn-primary">Save Mapping</button>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div id="validate-step" class="import-step" style="display: none;">
+						<h6>Validate & Approve</h6>
+						<div id="data-validation-results"></div>
+                        <div id="master-data-approval-link"></div>
+						<div class="table-responsive mt-3">
+							<table id="data-preview-table" class="table table-sm table-striped">
+								<thead></thead>
+								<tbody></tbody>
+							</table>
+						</div>
+						<button id="execute-import-btn" type="button" class="btn btn-success mt-3">Execute Import</button>
+					</div>
+
+					<div id="done-step" class="import-step text-center" style="display: none;">
+						<h5>Import Complete</h5>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="col-lg-4">
+			<div class="card">
+				<div class="card-header">Recent Sessions</div>
+				<div id="recent-sessions" class="card-body"></div>
+			</div>
+		</div>
+	</div>
+</div>
+<!-- Add this modal after the main content but before the extra_js block -->
+<div class="modal fade" id="templateBuilderModal" tabindex="-1" aria-labelledby="templateBuilderModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="templateBuilderModalLabel">Create Report Template</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="template-builder-form">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="tpl-name" class="form-label">Report Name *</label>
+                            <input type="text" class="form-control" id="tpl-name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="tpl-target-table" class="form-label">Target Table</label>
+                            <input type="text" class="form-control" id="tpl-target-table" placeholder="e.g., fact_sewing_production">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Column Mapping</label>
+                        <div class="table-responsive">
+                            <table class="table table-sm" id="tpl-headers-table">
+                                <thead>
+                                    <tr>
+                                        <th>Source Header</th>
+                        <th>Target Table</th>
+                                        <th>Target Column</th>
+                                        <th>Data Type</th>
+                                        <th>Master Data Source</th>
+                                        <th>Output Field</th>
+                                        <th>Required</th>
+                                        <th>Default</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Rows will be added by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="tpl-add-header">
+                            + Add Header
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="tpl-save-btn">Save Template</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+<script src="{% static 'js/intelligent_import_manager.js' %}"></script>
+<script>
+window.currentUser = {
+    username: "{{ request.user.username|escapejs }}",
+    user_type: "{{ request.user.user_type|escapejs }}",
+};
+document.addEventListener("DOMContentLoaded", function () {
+    window.manager = new IntelligentImportManager();
+});
+</script>
+{% endblock %}

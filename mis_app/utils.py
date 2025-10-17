@@ -13,6 +13,7 @@ from sqlalchemy import create_engine
 from django.shortcuts import get_object_or_404
 from django.conf import settings
 from .models import ExternalConnection
+from .permissions import PermissionManager
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -469,50 +470,49 @@ def measure_execution_time(func):
 def get_external_engine(connection_id, user):
     """Helper to get a SQLAlchemy engine for an external DB with better error handling."""
     try:
-        from .models import ExternalConnection
-        connection = get_object_or_404(ExternalConnection, id=connection_id, owner=user)
-        
-        # --- (PostgreSQL and MySQL logic remains the same) ---
+        connection = get_object_or_404(ExternalConnection, id=connection_id)
+
+        if not PermissionManager.user_can_access_connection(user, connection):
+            logger.warning("User %s attempted to access connection %s without permission", getattr(user, 'username', 'unknown'), connection_id)
+            return None
+
         if connection.db_type == 'postgresql':
-            connection_string = f"postgresql+psycopg2://{connection.username}:{connection.password}@{connection.host}:{connection.port}/{connection.db_name}"
-            return create_engine(connection_string, connect_args={'connect_timeout': 5}, pool_recycle=1800)
-        
-        elif connection.db_type == 'mysql':
-            connection_string = f"mysql+pymysql://{connection.username}:{connection.password}@{connection.host}:{connection.port}/{connection.db_name}"
+            connection_string = (
+                f"postgresql+psycopg2://{connection.username}:{connection.password}@{connection.host}:{connection.port}/{connection.db_name}"
+            )
             return create_engine(connection_string, connect_args={'connect_timeout': 5}, pool_recycle=1800)
 
-        elif connection.db_type == 'sqlite':
-            # --- New Defensive SQLite Path Handling ---
+        if connection.db_type == 'mysql':
+            connection_string = (
+                f"mysql+pymysql://{connection.username}:{connection.password}@{connection.host}:{connection.port}/{connection.db_name}"
+            )
+            return create_engine(connection_string, connect_args={'connect_timeout': 5}, pool_recycle=1800)
+
+        if connection.db_type == 'sqlite':
             filepath = connection.filepath
             db_name = connection.db_name
             final_path = None
 
-            # 1. If filepath is provided, use it directly.
             if filepath and filepath.strip():
                 final_path = filepath.strip()
-            # 2. If no filepath, but db_name is provided, construct a safe path.
             elif db_name and db_name.strip():
                 final_path = os.path.join(settings.BASE_DIR, f'{db_name.strip()}.db')
-            # 3. As a last resort, use a generic default name.
             else:
                 final_path = os.path.join(settings.BASE_DIR, 'default_sqlite.db')
 
             logger.info(f"Attempting to connect to SQLite DB at path: '{final_path}'")
 
-            # Ensure the directory for the database file exists.
             db_directory = os.path.dirname(final_path)
-            if db_directory: # Only run makedirs if a directory path is part of final_path
-                 os.makedirs(db_directory, exist_ok=True)
-            
+            if db_directory:
+                os.makedirs(db_directory, exist_ok=True)
+
             connection_string = f"sqlite:///{final_path}"
             return create_engine(connection_string)
-        
-        else:
-            logger.error(f"Unsupported database type: {connection.db_type}")
-            return None
-        
+
+        logger.error(f"Unsupported database type: {connection.db_type}")
+        return None
+
     except Exception as e:
-        # Log the full error with traceback for better debugging
         logger.error(f"Failed to create engine for connection {connection_id}: {e}", exc_info=True)
         return None
 

@@ -25,12 +25,11 @@ class ExternalDBService:
     """
     Service for managing external database connections and operations
     """
-    
     def __init__(self, connection_id: str):
         self.connection_id = connection_id
         self._connection = None
         self._engine = None
-    
+
     @property
     def connection(self) -> Optional[ExternalConnection]:
         """Get the connection model instance"""
@@ -41,6 +40,8 @@ class ExternalDBService:
                 logger.error(f"Connection {self.connection_id} not found")
                 return None
         return self._connection
+
+
     
     @property
     def engine(self):
@@ -90,65 +91,89 @@ class ExternalDBService:
         """
         if self.connection_id in _connection_engines:
             try:
-                _connection_engines[self.connection_id].dispose()
-                del _connection_engines[self.connection_id]
-                logger.info(f"Disconnected from database {self.connection_id}")
+                engine = _connection_engines[self.connection_id]
+                if engine:
+                    engine.dispose()
+                    del _connection_engines[self.connection_id]
+                    logger.info(f"Disconnected from database {self.connection_id}")
             except Exception as e:
                 logger.error(f"Error disconnecting from {self.connection_id}: {str(e)}")
+
     
     def get_visible_tables(self) -> List[str]:
-        """
-        Get list of visible tables from the database
-        """
+        """Get list of visible tables from the database"""
         if not self.engine:
             return []
-        
-        cache_key = f"tables_{self.connection_id}"
+
+        # Check if engine is still valid
+        try:
+            with self.engine.connect() as conn:
+                conn.execute(text("SELECT 1"))  # Simple test query
+        except Exception as e:
+            logger.error(f"Connection to {self.connection_id} is invalid: {str(e)}")
+            self.disconnect()
+            return []
+
+        connection = self.connection
+        schema = None
+        schema_cache_token = 'default'
+        if connection and connection.schema:
+            schema_candidate = connection.schema.strip()
+            if schema_candidate:
+                schema_cache_token = schema_candidate
+                if connection.db_type == 'postgresql':
+                    schema = schema_candidate
+
+        cache_key = f"tables_{self.connection_id}_{schema_cache_token}"
         cached_tables = cache.get(cache_key)
         if cached_tables:
             return cached_tables
-        
+
         try:
             inspector = inspect(self.engine)
-            all_tables = inspector.get_table_names()
-            
-            # Filter hidden tables
-            hidden_tables = []
-            if self.connection and self.connection.hidden_tables:
-                hidden_tables = [
-                    t.strip() for t in self.connection.hidden_tables.split(',') 
+            all_tables = inspector.get_table_names(schema=schema)
+
+            hidden_tables_set = set()
+            if connection and connection.hidden_tables:
+                hidden_tables_set = {
+                    t.strip()
+                    for t in connection.hidden_tables.split(',')
                     if t.strip()
-                ]
-            
-            visible_tables = [
-                table for table in all_tables 
-                if table not in hidden_tables
-            ]
-            
+                }
+
+            visible_tables = [table for table in all_tables if table not in hidden_tables_set]
+
             # Cache for 5 minutes
             cache.set(cache_key, visible_tables, 300)
             return visible_tables
-            
+
         except Exception as e:
             logger.error(f"Error getting tables for {self.connection_id}: {str(e)}")
             return []
-    
+
     def get_table_columns(self, table_name: str) -> List[Dict[str, Any]]:
-        """
-        Get column information for a specific table
-        """
+        """Get column information for a specific table"""
         if not self.engine:
             return []
-        
+
+        # Validate engine connection
+        try:
+            with self.engine.connect() as conn:
+                conn.execute(text("SELECT 1"))  # Test query
+        except Exception as e:
+            logger.error(f"Connection to {self.connection_id} is invalid: {str(e)}")
+            self.disconnect()
+            return []
+
         cache_key = f"columns_{self.connection_id}_{table_name}"
         cached_columns = cache.get(cache_key)
         if cached_columns:
             return cached_columns
-        
+
         try:
             inspector = inspect(self.engine)
             columns = inspector.get_columns(table_name)
-            
+
             columns_data = []
             for col in columns:
                 columns_data.append({
@@ -159,14 +184,15 @@ class ExternalDBService:
                     'primary_key': col.get('primary_key', False),
                     'is_numeric': self._is_numeric_type(col['type']),
                 })
-            
+
             # Cache for 10 minutes
             cache.set(cache_key, columns_data, 600)
             return columns_data
-            
+
         except Exception as e:
             logger.error(f"Error getting columns for {table_name} in {self.connection_id}: {str(e)}")
             return []
+
     
     def execute_query(self, query: str, params: Dict = None) -> pd.DataFrame:
         """

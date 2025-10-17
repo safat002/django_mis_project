@@ -47,8 +47,8 @@ def _is_numeric_sqla_type(sqla_type):
 @login_required(login_url='mis_app:login')
 def report_builder_view(request):
     """
-    Enhanced report builder with sharing and permissions.
-    (FIXED to remove unsupported 'nin' lookup)
+    Final corrected version that correctly fetches connections based on both
+    connection-level and table-level group permissions.
     """
     # --- Report fetching logic ---
     if request.user.is_admin_level():
@@ -61,25 +61,27 @@ def report_builder_view(request):
     paginator = Paginator(all_reports, 10)
     page_obj = paginator.get_page(request.GET.get('page'))
 
-    # --- Connection Fetching Logic ---
+    # --- FINAL Connection Fetching Logic ---
     if request.user.is_admin_level():
         connections = ExternalConnection.objects.filter(is_active=True).order_by('nickname')
     else:
-        shared_connection_permissions = PermissionManager.get_user_permissions(request.user, 'connection')
-        shared_connection_ids = [
-            key.split(':')[1] for key, level in shared_connection_permissions.items() if level != 'none'
-        ]
+        # 1. Get all of the user's database-related permissions
+        all_db_permissions = PermissionManager.get_user_permissions(request.user)
+        
+        # 2. Extract a unique set of all connection IDs they have any access to
+        accessible_connection_ids = set()
+        for perm in all_db_permissions:
+            if perm.get('resource_type') in ['connection', 'table'] and perm.get('resource_id'):
+                accessible_connection_ids.add(perm['resource_id'])
 
-        # *** THIS IS THE FIX ***
-        # Define the condition for the internal DB that should be hidden.
-        # We want to exclude a row IF (it is internal) AND (its ID is NOT IN the shared list).
-        # We use ~Q() for negation instead of __nin.
-        internal_db_to_hide = Q(is_internal=True) & ~Q(id__in=shared_connection_ids)
-
+        # 3. Build the query to get connections the user owns OR has group access to
         connections = ExternalConnection.objects.filter(
-            Q(is_active=True) & (Q(owner=request.user) | Q(id__in=shared_connection_ids))
-        ).exclude(internal_db_to_hide).distinct().order_by('nickname')
-
+            Q(is_active=True) & 
+            (
+                Q(owner=request.user) | 
+                Q(id__in=list(accessible_connection_ids))
+            )
+        ).distinct().order_by('nickname')
 
     all_joins = list(ConnectionJoin.objects.values('left_table', 'left_column', 'right_table', 'right_column'))
     
@@ -175,8 +177,13 @@ def build_report_api(request):
             return JsonResponse({'error': 'Connection ID is required'}, status=400)
 
         try:
-            connection = ExternalConnection.objects.get(id=connection_id, owner=request.user)
+            connection = ExternalConnection.objects.get(id=connection_id)
         except ExternalConnection.DoesNotExist:
+            return JsonResponse({'error': 'Connection not found'}, status=404)
+        if not (connection.owner_id == request.user.id or PermissionManager.user_can_access_connection(request.user, connection)):
+            return JsonResponse({'error': 'Connection not found or access denied'}, status=403)
+
+        if not (connection.owner_id == request.user.id or PermissionManager.user_can_access_connection(request.user, connection)):
             return JsonResponse({'error': 'Connection not found or access denied'}, status=403)
 
         # Use service to build report
@@ -289,21 +296,32 @@ def get_tables_api(request):
         if not connection_id:
             return JsonResponse({'tables': [], 'error': 'Connection ID required'})
 
-        connection = get_object_or_404(ExternalConnection, id=connection_id, owner=request.user)
-        engine = get_external_engine(connection_id, request.user)
-        
-        if not engine:
-            return JsonResponse({'tables': [], 'error': 'Database connection failed'})
+        connection = get_object_or_404(ExternalConnection, id=connection_id)
 
-        inspector = inspect(engine)
-        schema = connection.schema if connection.db_type == 'postgresql' else None
-        all_tables = inspector.get_table_names(schema=schema)
-        
-        # Filter hidden tables
-        hidden_tables = set(filter(None, (connection.hidden_tables or '').split(',')))
-        visible_tables = sorted([tbl for tbl in all_tables if tbl not in hidden_tables])
-        
-        return JsonResponse({'tables': visible_tables})
+        # Must have at least 'view' at connection or table level
+        if not PermissionManager.user_can_access_connection(request.user, connection):
+            return JsonResponse({'tables': [], 'error': 'Permission denied'}, status=403)
+
+        is_owner = getattr(connection, 'owner_id', None) == getattr(request.user, 'id', None)
+        if request.user.is_admin_level() or is_owner:
+            engine = get_external_engine(connection_id, request.user)
+            if not engine:
+                return JsonResponse({'tables': [], 'error': 'Database connection failed'})
+            inspector = inspect(engine)
+            schema = connection.schema if connection.db_type == 'postgresql' else None
+            all_tables = inspector.get_table_names(schema=schema)
+
+            hidden = set(filter(None, (connection.hidden_tables or '').split(',')))
+            visible = sorted([t for t in all_tables if t not in hidden])
+
+            allowed = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+            if not request.user.is_admin_level() and isinstance(allowed, list) and allowed:
+                visible = [t for t in visible if t in set(allowed)]
+            return JsonResponse({'tables': visible})
+
+        # Non-owner path: just return granted tables (sorted)
+        allowed = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+        return JsonResponse({'tables': sorted(allowed or [])})
         
     except Exception as e:
         logger.error(f"Error getting tables: {e}")
@@ -314,27 +332,45 @@ def get_columns_for_tables_api(request):
     """Get columns for multiple tables - matches Flask /api/get_columns_for_tables"""
     if request.method != 'POST':
         return JsonResponse({'columns': [], 'error': 'POST method required'})
-    
+
     try:
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         tables_to_query = data.get('tables', [])
-        
+
         if not connection_id:
             return JsonResponse({'columns': [], 'error': 'Connection ID required'})
 
-        connection = get_object_or_404(ExternalConnection, id=connection_id, owner=request.user)
+        if not isinstance(tables_to_query, list):
+            return JsonResponse({'columns': [], 'error': 'Tables must be provided as a list'})
+
+        connection = get_object_or_404(ExternalConnection, id=connection_id)
+
+        if not PermissionManager.user_can_access_connection(request.user, connection):
+            return JsonResponse({'columns': [], 'error': 'Permission denied'}, status=403)
+
+        accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+        if accessible_tables is not None:
+            allowed = {table for table in accessible_tables}
+            tables_to_query = [table for table in tables_to_query if table in allowed]
+            if not tables_to_query:
+                return JsonResponse({'columns': [], 'error': 'Permission denied'}, status=403)
+
         engine = get_external_engine(connection_id, request.user)
-        
         if not engine:
             return JsonResponse({'columns': [], 'error': 'Database connection failed'})
 
         inspector = inspect(engine)
-        all_columns = []
+        schema = None
+        if connection.db_type == 'postgresql' and connection.schema:
+            schema_candidate = connection.schema.strip()
+            if schema_candidate:
+                schema = schema_candidate
 
+        all_columns = []
         for table_name in tables_to_query:
             try:
-                columns = inspector.get_columns(table_name)
+                columns = inspector.get_columns(table_name, schema=schema)
                 for col in columns:
                     all_columns.append({
                         "fullName": f"{table_name}.{col['name']}",
@@ -347,7 +383,7 @@ def get_columns_for_tables_api(request):
                 logger.warning(f"Could not get columns for table {table_name}: {e}")
 
         return JsonResponse({'columns': all_columns})
-        
+
     except json.JSONDecodeError:
         return JsonResponse({'columns': [], 'error': 'Invalid JSON'})
     except Exception as e:
@@ -587,7 +623,9 @@ def check_join_path_api(request):
             return JsonResponse({'success': True, 'path_exists': True, 'message': 'No join needed'})
 
         # Get connection and validate access
-        connection = get_object_or_404(ExternalConnection, id=connection_id, owner=request.user)
+        connection = get_object_or_404(ExternalConnection, id=connection_id)
+        if not PermissionManager.user_can_access_connection(request.user, connection):
+            return JsonResponse({'tables': [], 'error': 'Permission denied'}, status=403)
         
         # Get all saved joins for this connection
         saved_joins = ConnectionJoin.objects.filter(connection=connection)
@@ -779,7 +817,9 @@ def find_joins_api(request):
         if not connection_id or len(tables) < 2:
             return JsonResponse({'success': True, 'joins': []})
 
-        connection = get_object_or_404(ExternalConnection, id=connection_id, owner=request.user)
+        connection = get_object_or_404(ExternalConnection, id=connection_id)
+        if not PermissionManager.user_can_access_connection(request.user, connection):
+            return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
         
         saved_joins_query = ConnectionJoin.objects.filter(connection=connection)
         all_model_joins = [{

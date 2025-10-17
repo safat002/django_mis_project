@@ -73,14 +73,17 @@
               </div>
             </form>
           </div>
-          <div class="tab-pane fade p-3" id="db-permissions-tab-pane" role="tabpanel">
-            <p class="text-muted small">Control which database connections and tables this group can see and use in reports and dashboards.</p>
-            <div id="db-permissions-accordion-container">
-                <div class="text-center p-4">
-                    <div class="spinner-border spinner-border-sm" role="status"></div>
-                    <span class="ms-2">Loading Connections...</span>
-                </div>
-            </div>
+            <div class="tab-pane fade p-3" id="db-permissions-tab-pane" role="tabpanel">
+              <p class="text-muted small">Control which database connections and tables this group can see and use in reports and dashboards.</p>
+              <div id="db-permissions-accordion-container">
+                  </div>
+
+              <div class="mt-4 pt-3 border-top text-end">
+                  <div id="db-permission-status" class="text-start mb-2"></div>
+                  <button class="btn btn-primary" id="saveDbPermissionsBtn">
+                      <i class="fas fa-save me-2"></i>Save Database Permissions
+                  </button>
+              </div>
           </div>
         </div>
       </div>

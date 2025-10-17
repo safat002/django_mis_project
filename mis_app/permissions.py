@@ -95,100 +95,103 @@ class PermissionManager:
     
     @staticmethod
     def get_user_permissions(user, resource_type=None):
-        """Get all permissions for a user with caching"""
+        """
+        Get all permissions for a user.
+        (FINAL VERSION: Returns a list of dicts with full details)
+        """
         cache_key = f"user_all_permissions_{user.id}_{resource_type or 'all'}"
         cached_permissions = cache.get(cache_key)
         
         if cached_permissions is not None:
             return cached_permissions
-        
+
         permissions = {}
-        
-        # Get direct permissions
-        direct_perms = UserPermission.objects.filter(user=user)
+
+        # Get direct user permissions first
+        direct_perms_query = UserPermission.objects.filter(user=user)
         if resource_type:
-            direct_perms = direct_perms.filter(resource_type=resource_type)
+            direct_perms_query = direct_perms_query.filter(resource_type=resource_type)
         
-        for perm in direct_perms:
+        for perm in direct_perms_query:
             if not perm.is_expired():
-                key = f"{perm.resource_type}:{perm.resource_name}"
-                permissions[key] = perm.permission_level
-        
-        # Get group permissions
+                key = f"{perm.resource_type}:{perm.resource_id}:{perm.resource_name}"
+                permissions[key] = {
+                    'resource_type': perm.resource_type, 'resource_id': perm.resource_id,
+                    'resource_name': perm.resource_name, 'permission_level': perm.permission_level
+                }
+
+        # Get group permissions (overridden by direct permissions)
         for group in user.user_groups.filter(is_active=True):
-            group_perms = GroupPermission.objects.filter(group=group)
+            group_perms_query = GroupPermission.objects.filter(group=group)
             if resource_type:
-                group_perms = group_perms.filter(resource_type=resource_type)
+                group_perms_query = group_perms_query.filter(resource_type=resource_type)
             
-            for perm in group_perms:
-                key = f"{perm.resource_type}:{perm.resource_name}"
-                # Only add if not already set by direct permission
+            for perm in group_perms_query:
+                key = f"{perm.resource_type}:{perm.resource_id}:{perm.resource_name}"
                 if key not in permissions:
-                    permissions[key] = perm.permission_level
+                    permissions[key] = {
+                        'resource_type': perm.resource_type, 'resource_id': perm.resource_id,
+                        'resource_name': perm.resource_name, 'permission_level': perm.permission_level
+                    }
+
+        final_permissions_list = list(permissions.values())
         
-        # Cache the result
-        cache.set(cache_key, permissions, PermissionManager.CACHE_TIMEOUT)
-        return permissions
+        cache.set(cache_key, final_permissions_list, PermissionManager.CACHE_TIMEOUT)
+        return final_permissions_list
     
     @staticmethod
     def get_user_accessible_tables(user, connection_id=None):
         """
-        Get a list of all table names a user can access, including those granted
-        via whole-connection access, specific table permissions, and their own uploads.
-        (REVISED AND FIXED VERSION)
+        Get a list of all table names a user can access.
+        (FIXED: Loops correctly through the list of permission dictionaries)
         """
         if user.is_superuser or user.user_type == 'Admin':
-            # Admins can see all tables. Returning None signifies "all".
             return None
 
         accessible_tables = set()
 
-        # Step 1: Find all connections the user has access to via their groups.
+        # Step 1: Find all connections the user has access to.
         connection_permissions = PermissionManager.get_user_permissions(user, 'connection')
         
-        for key, level in connection_permissions.items():
-            if level != 'none':
-                # The key is formatted like "connection:resource_id"
-                # We need the resource_id which is the connection's UUID
+        # *** FIX: Loop through the list of dictionaries directly ***
+        for perm in connection_permissions:
+            if perm.get('permission_level') != 'none':
                 try:
-                    conn_id_from_perm = key.split(':')[1]
+                    conn_id_from_perm = perm.get('resource_id')
+                    if not conn_id_from_perm:
+                        continue
                     
-                    # If a specific connection is requested, only process that one
                     if connection_id and str(conn_id_from_perm) != str(connection_id):
                         continue
 
-                    # For each accessible connection, get all its visible tables
                     service = ExternalDBService(conn_id_from_perm)
                     tables_from_connection = service.get_visible_tables()
                     accessible_tables.update(tables_from_connection)
-                except (IndexError, TypeError) as e:
-                    # Log this issue if it occurs
-                    logger.warning(f"Could not parse connection permission key '{key}': {e}")
+                except Exception as e:
+                    logger.warning(f"Could not process connection permission: {perm}. Error: {e}")
                     continue
 
         # Step 2: Add specific tables the user has been granted access to.
-        # This allows granting access to a single table without the whole connection.
         table_permissions = PermissionManager.get_user_permissions(user, 'table')
         
-        for key, level in table_permissions.items():
-            if level != 'none':
+        # *** FIX: Loop through the list of dictionaries directly ***
+        for perm in table_permissions:
+            if perm.get('permission_level') != 'none':
                 try:
-                    # Key is "table:resource_id:resource_name" or "table:resource_name"
-                    parts = key.split(':')
-                    table_name = parts[-1] # The table name is always the last part
-                    perm_connection_id = parts[1] if len(parts) > 2 else None
+                    table_name = perm.get('resource_name')
+                    perm_connection_id = perm.get('resource_id')
 
-                    # If filtering by connection, ensure this permission matches
                     if connection_id and str(perm_connection_id) != str(connection_id):
                         continue
                     
-                    accessible_tables.add(table_name)
-                except IndexError:
+                    if table_name:
+                        accessible_tables.add(table_name)
+                except Exception:
                     continue
 
-        # Step 3: Add tables the user personally uploaded (if they have the role).
+        # Step 3: Add tables the user personally uploaded.
         if user.can_upload_data():
-            from .models import UploadedTable  # Local import to avoid circular dependency
+            from .models import UploadedTable
             uploaded_tables_query = UploadedTable.objects.filter(uploaded_by=user)
             if connection_id:
                 uploaded_tables_query = uploaded_tables_query.filter(connection_id=connection_id)
@@ -197,7 +200,30 @@ class PermissionManager:
             accessible_tables.update(user_uploaded_tables)
 
         return sorted(list(accessible_tables))
-    
+
+    @staticmethod
+    def user_can_access_connection(user, connection):
+        """Check if a user can access a connection either directly or via permissions"""
+        if user.is_superuser or getattr(user, 'user_type', None) == 'Admin':
+            return True
+
+        if getattr(connection, 'owner_id', None) == getattr(user, 'id', None):
+            return True
+
+        connection_id = str(connection.id)
+        try:
+            user_permissions = PermissionManager.get_user_permissions(user)
+        except Exception:
+            user_permissions = []
+
+        for perm in user_permissions:
+            if perm.get('permission_level') == 'none':
+                continue
+            if perm.get('resource_type') in ['connection', 'table'] and str(perm.get('resource_id')) == connection_id:
+                return True
+
+        return False
+
     @staticmethod
     def clear_user_cache(user_id):
         """Clear cached permissions for a user"""

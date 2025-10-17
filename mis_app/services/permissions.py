@@ -1,39 +1,47 @@
+
 # mis_app/services/permissions.py
 
 from django.contrib.auth import get_user_model
-from mis_app.models import UserPermission, GroupPermission, ExternalConnection
+from django.db.models import Q
+from mis_app.models import ExternalConnection
+from mis_app.permissions import PermissionManager
 
 User = get_user_model()
 
 def has_permission(user, permission_codename, obj):
     """Check if a user has a specific permission for a given object."""
-    # Superusers have all permissions
-    if user.is_superuser:
+    if user.is_superuser or getattr(user, 'user_type', None) == 'Admin':
         return True
 
-    # Check for user-specific permissions
-    user_perms = UserPermission.objects.filter(user=user, resource_type='connection', resource_id=str(obj.id))
-    if user_perms.filter(permission_level=permission_codename).exists():
+    if getattr(obj, 'owner_id', None) == getattr(user, 'id', None):
         return True
 
-    # Check for group permissions
-    user_groups = user.user_groups.all()
-    group_perms = GroupPermission.objects.filter(group__in=user_groups, resource_type='connection', resource_id=str(obj.id))
-    if group_perms.filter(permission_level=permission_codename).exists():
-        return True
+    resource_name = str(obj.id)
+    if permission_codename == 'view':
+        return PermissionManager.user_can_access_connection(user, obj)
 
-    return False
+    return PermissionManager.check_user_permission(
+        user,
+        'connection',
+        resource_name,
+        permission_codename
+    )
 
 def get_accessible_connections(user):
-    """Get all connections a user has 'view' access to."""
-    if user.is_superuser:
-        return ExternalConnection.objects.all()
+    """Get all active connections a user can access."""
+    base_qs = ExternalConnection.objects.filter(is_active=True)
+    if user.is_superuser or getattr(user, 'user_type', None) == 'Admin':
+        return base_qs.order_by('nickname')
 
-    accessible_connections = []
-    all_connections = ExternalConnection.objects.all()
+    all_permissions = PermissionManager.get_user_permissions(user)
+    connection_ids = {
+        str(perm.get('resource_id'))
+        for perm in all_permissions
+        if perm.get('resource_id') and perm.get('resource_type') in ['connection', 'table']
+    }
 
-    for connection in all_connections:
-        if has_permission(user, 'view', connection):
-            accessible_connections.append(connection)
+    query = Q(owner=user)
+    if connection_ids:
+        query |= Q(id__in=list(connection_ids))
 
-    return accessible_connections
+    return base_qs.filter(query).distinct().order_by('nickname')

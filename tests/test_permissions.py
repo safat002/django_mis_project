@@ -1,58 +1,55 @@
-# tests/test_permissions.py
 
+import pytest
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from mis_app.models import UserPermission, ExternalConnection
-# We will import the service once it is created
-# from mis_app.services import get_accessible_connections
-
+from mis_app.models import UserGroup, GroupPermission, ExternalConnection, UploadedTable
 User = get_user_model()
 
-class PermissionIntegrationTests(TestCase):
-
+class TestPermissions(TestCase):
     def setUp(self):
-        self.viewer_user = User.objects.create_user(username='testviewer', email='viewer@example.com', password='password', user_type='User')
-        self.admin_user = User.objects.create_user(username='adminuser', email='admin@example.com', password='password', user_type='Admin')
-        self.connection = ExternalConnection.objects.create(owner=self.admin_user, nickname='Test Connection')
+        self.user = User.objects.create_user(username='testuser', password='password')
+        self.group = UserGroup.objects.create(name='Test Group')
+        self.group.users.add(self.user)
 
-    def test_user_without_permission_cannot_see_connection(self):
-        # This will fail until get_accessible_connections is implemented
-        try:
-            from mis_app.services import get_accessible_connections
-            accessible_connections = get_accessible_connections(self.viewer_user)
-            self.assertNotIn(self.connection, accessible_connections)
-        except ImportError:
-            self.fail("mis_app.services not created yet")
+        self.connection1 = ExternalConnection.objects.create(owner=self.user, nickname='Conn1', db_type='sqlite')
+        self.table1 = UploadedTable.objects.create(uploaded_by=self.user, connection=self.connection1, table_name='Table1')
 
-    def test_granting_permission_makes_connection_visible(self):
-        UserPermission.objects.create(
-            user=self.viewer_user,
-            resource_type='connection',
-            resource_id=str(self.connection.id),
-            resource_name=self.connection.nickname,
+        self.connection2 = ExternalConnection.objects.create(owner=self.user, nickname='Conn2', db_type='sqlite')
+        self.table2 = UploadedTable.objects.create(uploaded_by=self.user, connection=self.connection2, table_name='Table2')
+
+        # Grant permission to table1 only
+        GroupPermission.objects.create(
+            group=self.group,
+            resource_type='table',
+            resource_name='Table1',
             permission_level='view'
         )
-        # This will fail until get_accessible_connections is implemented
-        try:
-            from mis_app.services import get_accessible_connections
-            accessible_connections = get_accessible_connections(self.viewer_user)
-            self.assertIn(self.connection, accessible_connections)
-        except ImportError:
-            self.fail("mis_app.services not created yet")
 
-    def test_revoking_permission_hides_connection(self):
-        permission = UserPermission.objects.create(
-            user=self.viewer_user,
-            resource_type='connection',
-            resource_id=str(self.connection.id),
-            resource_name=self.connection.nickname,
-            permission_level='view'
-        )
-        permission.delete()
-        # This will fail until get_accessible_connections is implemented
-        try:
-            from mis_app.services import get_accessible_connections
-            accessible_connections = get_accessible_connections(self.viewer_user)
-            self.assertNotIn(self.connection, accessible_connections)
-        except ImportError:
-            self.fail("mis_app.services not created yet")
+    def test_user_only_sees_permitted_connections_and_tables(self):
+        # This test should fail until the permission logic is implemented
+        
+        # TODO: Import the permission functions once they are created
+        # from mis_app.permissions import get_permitted_connections, get_permitted_tables
+
+        # permitted_connections = get_permitted_connections(self.user)
+        # self.assertEqual(len(permitted_connections), 1)
+        # self.assertEqual(permitted_connections[0].nickname, 'Conn1')
+
+        # permitted_tables = get_permitted_tables(self.user, self.connection1)
+        # self.assertEqual(len(permitted_tables), 1)
+        # self.assertEqual(permitted_tables[0].table_name, 'Table1')
+
+        # permitted_tables_for_conn2 = get_permitted_tables(self.user, self.connection2)
+        # self.assertEqual(len(permitted_tables_for_conn2), 0)
+        
+        self.fail("Permissions logic not yet implemented.")
+
+    def test_user_with_no_permissions_sees_no_connections(self):
+        unprivileged_user = User.objects.create_user(username='no_perms', password='password')
+        # TODO: Import the permission functions once they are created
+        # from mis_app.permissions import get_permitted_connections
+
+        # permitted_connections = get_permitted_connections(unprivileged_user)
+        # self.assertEqual(len(permitted_connections), 0)
+
+        self.fail("Permissions logic not yet implemented.")

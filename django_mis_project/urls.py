@@ -16,6 +16,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     path('', include(('mis_app.urls', 'mis_app'))),
+    path('intelligent-import/', include('intelligent_import.urls')),
 ]
 
 # Serve media files during development

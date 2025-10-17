@@ -5,6 +5,7 @@ Django Views for Data Management
 Complete implementation with all Flask functionality converted to Django
 """
 from .permissions import table_permission_required
+from .permissions import PermissionManager
 import json
 import logging
 import os
@@ -84,37 +85,41 @@ def is_numeric_type(col_type):
     """Checks if a SQLAlchemy column type is numeric."""
     return isinstance(col_type, (Integer, BigInteger, SmallInteger, Float, Numeric, DECIMAL, REAL))
 
-def get_visible_tables(connection_id=None, user=None): # Add user to the function signature
-    """Gets a list of visible tables for a user."""
+def get_visible_tables(connection_id=None, user=None):
+    """Return tables the user can see for a connection, honoring group/table permissions and hidden tables."""
     try:
-        if connection_id and user: # Check that we have a user
-            # Ensure the connection belongs to the user requesting it
-            connection = get_object_or_404(ExternalConnection, id=connection_id, owner=user)
-            engine = get_external_engine(connection_id, user) # Pass the user to the engine helper
-            
+        if not (connection_id and user):
+            return []
+
+        # 1) Load the connection (no owner gate) and verify the user has at least 'view' at connection OR table level
+        connection = get_object_or_404(ExternalConnection, id=connection_id)
+        if not PermissionManager.user_can_access_connection(user, connection):
+            return []
+
+        # 2) If user is admin OR owner: read schema, then apply hidden-tables filter
+        is_owner = getattr(connection, 'owner_id', None) == getattr(user, 'id', None)
+        if getattr(user, 'is_admin_level', lambda: False)() or is_owner:
+            engine = get_external_engine(connection_id, user)
             if not engine:
                 return []
-            
-            try:
-                inspector = inspect(engine)
-                
-                # Handle different database types
-                if connection.db_type == 'postgresql' and connection.schema:
-                    all_db_tables = inspector.get_table_names(schema=connection.schema)
-                else:
-                    all_db_tables = inspector.get_table_names()
-                
-                # Filter hidden tables
-                hidden_tables = set((connection.hidden_tables or '').split(',') if connection.hidden_tables else [])
-                return sorted([table for table in all_db_tables if table not in hidden_tables])
-            
-            except Exception as e:
-                logger.error(f"Error inspecting database: {str(e)}")
-                return []
-                
-        return []
-    except Exception as e:
-        logger.error(f"Error in get_visible_tables: {str(e)}")
+            inspector = inspect(engine)
+            schema = connection.schema if connection.db_type == 'postgresql' and connection.schema else None
+            all_tables = inspector.get_table_names(schema=schema)
+
+            hidden = {t.strip() for t in (connection.hidden_tables or '').split(',') if t.strip()}
+            visible = sorted([t for t in all_tables if t not in hidden])
+
+            # If it’s not admin and there are explicit table grants, intersect with them
+            allowed = PermissionManager.get_user_accessible_tables(user, connection_id)
+            if not getattr(user, 'is_admin_level', lambda: False)() and isinstance(allowed, list) and allowed:
+                visible = [t for t in visible if t in set(allowed)]
+            return visible
+
+        # 3) Non-owner, non-admin: return the granted table list (or empty if none)
+        tables = PermissionManager.get_user_accessible_tables(user, connection_id)
+        return sorted(tables or [])
+
+    except Exception:
         return []
     
 def get_quote_char(engine):
@@ -478,27 +483,41 @@ def get_table_data(request, connection_id, table_name):
         if not re.match(r'^[a-zA-Z0-9_]+$', table_name):
             return JsonResponse({'data': [], 'error': 'Invalid table name format'}, status=400)
 
-        connection_details = get_object_or_404(ExternalConnection, id=connection_id, owner=request.user)
+        connection_details = get_object_or_404(ExternalConnection, id=connection_id)
+        if not PermissionManager.user_can_access_connection(request.user, connection_details):
+            return JsonResponse({'success': False, 'data': [], 'error': 'Permission denied.'}, status=403)
+
         engine = get_external_engine(connection_id, request.user)
         if not engine:
             return JsonResponse({'data': [], 'error': 'External database not connected.'}, status=400)
 
+        schema = None
+        if connection_details.db_type == 'postgresql' and connection_details.schema:
+            schema_candidate = connection_details.schema.strip()
+            if schema_candidate:
+                schema = schema_candidate
+
         with engine.connect() as connection:
             q = get_quote_char(engine)
-            query = text(f'SELECT * FROM {q}{table_name}{q} LIMIT 1000')
+            if schema:
+                qualified_table = f"{q}{schema}{q}.{q}{table_name}{q}"
+            else:
+                qualified_table = f"{q}{table_name}{q}"
+
+            query = text(f'SELECT * FROM {qualified_table} LIMIT 1000')
             result = connection.execute(query)
-            
+
             rows = []
             for row in result.fetchall():
                 row_dict = {key: (str(value) if isinstance(value, (datetime, date)) else float(value) if isinstance(value, Decimal) else value) for key, value in row._mapping.items()}
                 rows.append(row_dict)
-            
-            stats_query = text(f'SELECT COUNT(*) as row_count FROM {q}{table_name}{q}')
+
+            stats_query = text(f'SELECT COUNT(*) as row_count FROM {qualified_table}')
             stats_result = connection.execute(stats_query)
             row_count = stats_result.fetchone()[0]
-            
+
             inspector = inspect(engine)
-            columns = inspector.get_columns(table_name)
+            columns = inspector.get_columns(table_name, schema=schema)
             
             stats = {
                 'total_rows': row_count,
@@ -960,10 +979,13 @@ def get_detailed_columns(request, connection_id):
 def data_management_view(request):
     """Main data management page."""
     try:
+        from .services.permissions import get_accessible_connections  # add import at top if not present
+
         if request.user.user_type in ['Admin', 'Moderator']:
             connections = ExternalConnection.objects.all().order_by('nickname')
         else:
-            connections = ExternalConnection.objects.filter(owner=request.user).order_by('nickname')
+            # include owned connections + group-permitted connections
+            connections = get_accessible_connections(request.user)
         
         context = {
             'connections': connections,

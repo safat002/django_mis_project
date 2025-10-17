@@ -989,6 +989,8 @@ def groups_api(request):
         'groups': groups_data
     })
 
+# mis_app/views.py
+
 @login_required
 @user_management_required
 @require_http_methods(["GET", "PUT", "DELETE"])
@@ -997,10 +999,7 @@ def group_detail_api(request, group_id):
     try:
         group = UserGroup.objects.get(id=group_id)
     except (UserGroup.DoesNotExist, ValueError):
-        return JsonResponse({
-            'success': False,
-            'error': 'Group not found.'
-        }, status=404)
+        return JsonResponse({'success': False, 'error': 'Group not found.'}, status=404)
     
     if request.method == 'GET':
         members = group.users.all()
@@ -1025,10 +1024,12 @@ def group_detail_api(request, group_id):
                 }
                 for m in members
             ],
+            # *** THIS IS THE FIX: Added 'resource_id' to the dictionary ***
             'permissions': [
                 {
                     'id': str(p.id),
                     'resource_type': p.resource_type,
+                    'resource_id': p.resource_id, # This line was missing
                     'resource_name': p.resource_name,
                     'permission_level': p.permission_level
                 }
@@ -1036,12 +1037,11 @@ def group_detail_api(request, group_id):
             ]
         }
         
-        return JsonResponse({
-            'success': True,
-            'group': group_data
-        })
+        return JsonResponse({'success': True, 'group': group_data})
     
+    # ... The rest of the function (PUT and DELETE methods) remains unchanged ...
     elif request.method == 'PUT':
+        # ... (no changes needed here)
         if group.is_system_group and not request.user.is_superuser:
             return JsonResponse({
                 'success': False,
@@ -1054,26 +1054,16 @@ def group_detail_api(request, group_id):
             
             if form.is_valid():
                 group = form.save()
-                
-                # Log group update
                 log_user_activity(
-                    request.user,
-                    'update',
-                    'group',
-                    group.id,
-                    {'group_name': group.name},
-                    request
+                    request.user, 'update', 'group',
+                    group.id, {'group_name': group.name}, request
                 )
-                
                 return JsonResponse({
                     'success': True,
                     'message': f'Group "{group.name}" has been updated successfully.'
                 })
             else:
-                return JsonResponse({
-                    'success': False,
-                    'errors': form.errors
-                }, status=400)
+                return JsonResponse({'success': False, 'errors': form.errors}, status=400)
                 
         except Exception as e:
             logger.error(f"Error updating group {group_id}: {e}", exc_info=True)
@@ -1083,6 +1073,7 @@ def group_detail_api(request, group_id):
             }, status=500)
     
     elif request.method == 'DELETE':
+        # ... (no changes needed here)
         if group.is_system_group and not request.user.is_superuser:
             return JsonResponse({
                 'success': False,
@@ -1092,17 +1083,10 @@ def group_detail_api(request, group_id):
         try:
             group_name = group.name
             group.delete()
-            
-            # Log group deletion
             log_user_activity(
-                request.user,
-                'delete',
-                'group',
-                group_id,
-                {'group_name': group_name},
-                request
+                request.user, 'delete', 'group',
+                group_id, {'group_name': group_name}, request
             )
-            
             return JsonResponse({
                 'success': True,
                 'message': f'Group "{group_name}" has been deleted successfully.'
@@ -1537,7 +1521,7 @@ def create_table_from_file_api(request):
                 'error': 'You do not have permission to create tables in this database.'
             }, status=403)
 
-        conn = ExternalConnection.objects.get(id=connection_id, owner=request.user)
+        conn = ExternalConnection.objects.get(id=connection_id)
         engine = get_external_engine(connection_id, request.user)
         if not engine:
             return JsonResponse({'success': False, 'error': 'Failed to connect to the database.'}, status=500)
@@ -2478,9 +2462,15 @@ def get_table_columns_api(request, connection_id, table_name):
 @login_required
 @require_http_methods(["GET", "PUT", "DELETE"])
 def connection_detail_api(request, connection_id):
-    conn = get_object_or_404(ExternalConnection, id=connection_id, owner=request.user)
+    conn = get_object_or_404(ExternalConnection, id=connection_id)
+
+    is_owner = getattr(conn, 'owner_id', None) == getattr(request.user, 'id', None)
+    can_view = PermissionManager.user_can_access_connection(request.user, conn)
 
     if request.method == 'GET':
+        if not can_view:
+            return JsonResponse({'error': 'Permission denied.'}, status=403)
+
         data = {
             'id': str(conn.id),
             'nickname': conn.nickname,
@@ -2496,23 +2486,25 @@ def connection_detail_api(request, connection_id):
         }
         return JsonResponse(data)
 
-    elif request.method == 'PUT':
+    if request.method == 'PUT':
+        if not (request.user.is_admin_level() or is_owner):
+            return JsonResponse({'error': 'Permission denied.'}, status=403)
+
         try:
             data = json.loads(request.body)
-            
+
             # --- UPDATED VALIDATION LOGIC ---
-            test_details = { key: data.get(key, getattr(conn, key)) for key in ['db_type', 'host', 'port', 'username', 'db_name', 'filepath', 'schema']}
+            test_details = {key: data.get(key, getattr(conn, key)) for key in ['db_type', 'host', 'port', 'username', 'db_name', 'filepath', 'schema']}
             test_details['password'] = data.get('password', conn.password) if 'password' in data and data.get('password') else conn.password
-            
+
             connection_string = ""
             db_type = test_details['db_type']
             if db_type == 'postgresql':
                 connection_string = f"postgresql+psycopg2://{test_details['username']}:{test_details['password']}@{test_details['host']}:{test_details['port']}/{test_details['db_name']}"
             elif db_type == 'mysql':
-                 connection_string = f"mysql+pymysql://{test_details['username']}:{test_details['password']}@{test_details['host']}:{test_details['port']}/{test_details['db_name']}"
+                connection_string = f"mysql+pymysql://{test_details['username']}:{test_details['password']}@{test_details['host']}:{test_details['port']}/{test_details['db_name']}"
             elif db_type == 'sqlite':
                 connection_string = f"sqlite:///{test_details['filepath']}"
-            # ✅ ADDED MSSQL, ORACLE, SNOWFLAKE
             elif db_type == 'mssql':
                 driver = "ODBC+Driver+17+for+SQL+Server"
                 connection_string = f"mssql+pyodbc://{test_details['username']}:{test_details['password']}@{test_details['host']}:{test_details['port']}/{test_details['db_name']}?driver={driver}"
@@ -2544,7 +2536,10 @@ def connection_detail_api(request, connection_id):
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=400)
 
-    elif request.method == 'DELETE':
+    if request.method == 'DELETE':
+        if not (request.user.is_admin_level() or is_owner):
+            return JsonResponse({'error': 'Permission denied.'}, status=403)
+
         conn.delete()
         return JsonResponse({'message': 'Connection deleted successfully.'}, status=204)
     
@@ -2626,74 +2621,74 @@ def test_database_connection(request, connection_id):
 def get_connection_tables_api(request, connection_id):
     """Get all tables for a connection."""
     try:
-        conn_details = get_object_or_404(ExternalConnection, id=connection_id, owner=request.user)
-        engine = None
-        
-        try:
+        conn_details = get_object_or_404(ExternalConnection, id=connection_id)
+
+        if not PermissionManager.user_can_access_connection(request.user, conn_details):
+            return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
+
+        is_owner = getattr(conn_details, 'owner_id', None) == getattr(request.user, 'id', None)
+        accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+
+        if request.user.is_admin_level() or is_owner:
             engine = get_external_engine(connection_id, request.user)
             if not engine:
-                return JsonResponse({
-                    'success': False, 
-                    'error': 'Failed to connect to database.'
-                })
-            
+                return JsonResponse({'success': False, 'error': 'Failed to connect to database.'})
+
             inspector = inspect(engine)
-            schema = None
-            if conn_details.db_type == 'postgresql' and conn_details.schema:
-                schema = conn_details.schema
-                
+            schema = conn_details.schema if conn_details.db_type == 'postgresql' and conn_details.schema else None
             tables = inspector.get_table_names(schema=schema)
-            
-            hidden_tables = set((conn_details.hidden_tables or '').split(','))
+
+            hidden_tables = {table.strip() for table in (conn_details.hidden_tables or '').split(',') if table.strip()}
             visible_tables = sorted([table for table in tables if table not in hidden_tables])
-            
-            return JsonResponse({
-                'success': True, 
-                'tables': visible_tables
-            })
-            
-        except Exception as e:
-            return JsonResponse({
-                'success': False, 
-                'error': str(e)
-            })
-            
+
+            if not request.user.is_admin_level() and isinstance(accessible_tables, list) and accessible_tables:
+                allowed_set = set(accessible_tables)
+                visible_tables = [table for table in visible_tables if table in allowed_set]
+
+            return JsonResponse({'success': True, 'tables': visible_tables})
+
+        if accessible_tables is None:
+            accessible_tables = []
+
+        return JsonResponse({'success': True, 'tables': accessible_tables})
+
     except Exception as e:
         logger.error(f"Error getting connection tables: {e}")
-        return JsonResponse({
-            'success': False, 
-            'error': str(e)
-        })
-    
+        return JsonResponse({'success': False, 'error': str(e)})
+
 @login_required
 def get_all_connection_tables_api(request, connection_id):
     """Get all VISIBLE tables for a connection based on user permissions."""
     try:
+        conn_details = get_object_or_404(ExternalConnection, id=connection_id)
+
+        if not PermissionManager.user_can_access_connection(request.user, conn_details):
+            return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
+
         if request.user.is_admin_level():
-            # Admins can see all tables to set permissions.
-            conn_details = get_object_or_404(ExternalConnection, id=connection_id)
             engine = get_external_engine(connection_id, request.user)
             if not engine:
                 return JsonResponse({'success': False, 'error': 'Failed to connect to the database.'}, status=500)
-            
+
             inspector = inspect(engine)
             schema = conn_details.schema if conn_details.db_type == 'postgresql' and conn_details.schema else None
             all_tables_from_db = inspector.get_table_names(schema=schema)
-            
-            hidden_tables_str = conn_details.hidden_tables or ""
+
+            hidden_tables_str = conn_details.hidden_tables or ''
             hidden_tables_set = {table.strip() for table in hidden_tables_str.split(',') if table.strip()}
             visible_tables = [table for table in all_tables_from_db if table not in hidden_tables_set]
-            
+
             return JsonResponse({'success': True, 'tables': sorted(visible_tables)})
-        else:
-            # For non-admins, get only the tables they have been granted access to.
-            accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
-            return JsonResponse({'success': True, 'tables': accessible_tables})
+
+        accessible_tables = PermissionManager.get_user_accessible_tables(request.user, connection_id)
+        if accessible_tables is None:
+            accessible_tables = []
+
+        return JsonResponse({'success': True, 'tables': accessible_tables})
 
     except Exception as e:
         logger.error(f"Error in get_all_connection_tables_api for conn {connection_id}: {str(e)}", exc_info=True)
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
-    
 @login_required
 @require_POST
 def validate_sql(request):
@@ -2715,4 +2710,54 @@ def get_csrf_token(request):
     # Return CSRF token via JSON response
     token = get_token(request)
     return JsonResponse({'csrfToken': token})
+
+
+@login_required
+@user_management_required
+@require_POST
+@transaction.atomic # Ensures the whole operation succeeds or fails together
+def update_group_database_permissions_api(request, group_id):
+    """
+    Receives a complete list of database permissions for a group,
+    deletes all existing DB permissions, and saves the new ones.
+    """
+    try:
+        group = get_object_or_404(UserGroup, id=group_id)
+        new_permissions_data = json.loads(request.body)
+
+        # Step 1: Delete all old database-related permissions for this group
+        GroupPermission.objects.filter(
+            group=group,
+            resource_type__in=['connection', 'table']
+        ).delete()
+
+        # Step 2: Create the new permissions from the provided list
+        permissions_to_create = []
+        for perm_data in new_permissions_data:
+            permissions_to_create.append(
+                GroupPermission(
+                    group=group,
+                    resource_type=perm_data.get('resource_type'),
+                    resource_id=perm_data.get('resource_id'),
+                    resource_name=perm_data.get('resource_name'),
+                    permission_level='view',  # Default to 'view' for visibility
+                    granted_by=request.user
+                )
+            )
+        
+        if permissions_to_create:
+            GroupPermission.objects.bulk_create(permissions_to_create)
+
+        # Step 3: Clear the permission cache for all users in this group
+        for user in group.users.all():
+            PermissionManager.clear_user_cache(user.id)
+
+        return JsonResponse({
+            'success': True,
+            'message': f'Successfully updated database permissions for group "{group.name}".'
+        })
+
+    except Exception as e:
+        logger.error(f"Error updating database permissions for group {group_id}: {e}", exc_info=True)
+        return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
