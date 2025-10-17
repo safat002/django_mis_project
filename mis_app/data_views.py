@@ -36,35 +36,64 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from .models import ExternalConnection, User
 from .utils import get_external_engine
+from .permissions import table_permission_required, connection_permission_required 
 
 logger = logging.getLogger(__name__)
 
-def infer_sql_type(column_data):
+def infer_sql_type(column_data: pd.Series) -> str:
     """
-    Analyzes a full pandas Series to infer the best SQL data type.
+    Infers the most appropriate SQL data type for a given pandas Series.
+    Handles numeric, datetime, boolean, categorical, and text types with fallback logic.
     """
-    if column_data.empty:
-        return 'VARCHAR(255)'
 
-    # 1. Check for numeric types FIRST, before converting to string
-    numeric_series = pd.to_numeric(column_data, errors='coerce')
-    if numeric_series.notna().sum() / len(column_data) > 0.9:
-        if (numeric_series.dropna() % 1 != 0).any():
+    if column_data.empty or column_data.dropna().empty:
+        return 'VARCHAR(255)'  # Default for empty or null-only columns
+
+    total = len(column_data)
+    non_null = column_data.notna().sum()
+    null_ratio = 1 - (non_null / total)
+
+    # Normalize input
+    raw = column_data.dropna()
+
+    # 1. Check for boolean-like values
+    bool_values = {'true', 'false', 'yes', 'no', '1', '0'}
+    raw_str = raw.astype(str).str.lower().str.strip()
+    if raw_str.isin(bool_values).sum() / len(raw_str) > 0.95:
+        return 'BOOLEAN'
+
+    # 2. Check for numeric types
+    numeric = pd.to_numeric(raw, errors='coerce')
+    numeric_valid = numeric.notna().sum() / len(raw)
+    if numeric_valid > 0.9:
+        if (numeric.dropna() % 1 != 0).any():
             return 'FLOAT'
         else:
-            return 'BIGINT'
+            max_val = numeric.max()
+            if max_val < 2**31:
+                return 'INT'
+            else:
+                return 'BIGINT'
 
-    # 2. Check for datetime types
+    # 3. Check for datetime types
     try:
-        datetime_series = pd.to_datetime(column_data, errors='coerce')
-        if datetime_series.notna().sum() / len(column_data) > 0.9:
+        datetime = pd.to_datetime(raw, errors='coerce', infer_datetime_format=True)
+        datetime_valid = datetime.notna().sum() / len(raw)
+        if datetime_valid > 0.9:
             return 'DATETIME'
     except Exception:
-        pass 
+        pass
 
-    # 3. Default to string, calculating length from the ENTIRE column
-    max_len = column_data.astype(str).str.len().max()
-    if max_len > 512:
+    # 4. Check for categorical/enumerated types
+    unique_vals = raw_str.nunique()
+    if unique_vals <= 20 and unique_vals / len(raw_str) < 0.5:
+        max_enum_len = raw_str.str.len().max()
+        safe_enum_len = max(int(max_enum_len * 1.2) + 10, 20)
+        return f'VARCHAR({safe_enum_len})'  # Treat as ENUM-like
+
+    # 5. Fallback to text
+    max_len = raw_str.str.len().max()
+    if max_len > 1000:
         return 'TEXT'
     else:
         safe_len = max(int(max_len * 1.2) + 10, 50)
@@ -99,6 +128,7 @@ def get_visible_tables(connection_id=None, user=None):
         # 2) If user is admin OR owner: read schema, then apply hidden-tables filter
         is_owner = getattr(connection, 'owner_id', None) == getattr(user, 'id', None)
         if getattr(user, 'is_admin_level', lambda: False)() or is_owner:
+            # ... (Existing logic for fetching tables for Admin/Owner remains here)
             engine = get_external_engine(connection_id, user)
             if not engine:
                 return []
@@ -109,15 +139,32 @@ def get_visible_tables(connection_id=None, user=None):
             hidden = {t.strip() for t in (connection.hidden_tables or '').split(',') if t.strip()}
             visible = sorted([t for t in all_tables if t not in hidden])
 
-            # If it’s not admin and there are explicit table grants, intersect with them
+            # Apply explicit table grants if user is not admin but is owner, etc. (this check is secondary now)
             allowed = PermissionManager.get_user_accessible_tables(user, connection_id)
             if not getattr(user, 'is_admin_level', lambda: False)() and isinstance(allowed, list) and allowed:
                 visible = [t for t in visible if t in set(allowed)]
             return visible
 
-        # 3) Non-owner, non-admin: return the granted table list (or empty if none)
+        # 3) Non-owner, non-admin: Get the granted table list or 'None' for blanket access.
         tables = PermissionManager.get_user_accessible_tables(user, connection_id)
+
+        # --- CRITICAL FIX STARTS HERE ---
+        # If None => blanket connection access (Uploader/Moderator): read schema and apply hidden-table filter
+        if tables is None:
+            # The user has connection-level permission, so we fetch all non-hidden tables.
+            engine = get_external_engine(connection_id, user)
+            if not engine:
+                return []
+            inspector = inspect(engine)
+            schema = connection.schema if connection.db_type == 'postgresql' and connection.schema else None
+            all_tables = inspector.get_table_names(schema=schema)
+
+            hidden = {t.strip() for t in (connection.hidden_tables or '').split(',') if t.strip()}
+            return sorted([t for t in all_tables if t not in hidden])
+
+        # Otherwise, return just the explicitly granted table list (or empty if tables is [])
         return sorted(tables or [])
+        # --- CRITICAL FIX ENDS HERE ---
 
     except Exception:
         return []
@@ -130,11 +177,9 @@ def get_quote_char(engine):
         return '"'
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='upload')
 def upload_data_api(request):
     """Upload data to an existing table."""
-    if not request.user.can_upload_data():
-        return JsonResponse({'success': False, 'error': 'Permission denied.'}, status=403)
     try:
         connection_id = request.POST.get('connection_id')
         table_name = request.POST.get('table_name')
@@ -241,12 +286,10 @@ def inspect_file(request):
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
 @login_required
-@table_permission_required('view')
+@table_permission_required('table', permission_level='view')
 def get_columns_for_table(request, connection_id, table_name):
     """Gets detailed column information for a single table."""
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
         
         engine = get_external_engine(connection_id, request.user) # FIXED
         if not engine:
@@ -267,14 +310,10 @@ def get_columns_for_table(request, connection_id, table_name):
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def rename_table(request):
     """Rename a table."""
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
         
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
@@ -299,15 +338,11 @@ def rename_table(request):
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def rename_column(request):
     """Rename a column."""
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
-        
+                
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         table_name = data.get('table_name')
@@ -350,15 +385,10 @@ def rename_column(request):
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def truncate_table(request):
     """Truncate a table (delete all data)."""
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
-        
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         table_name = data.get('table_name')
@@ -383,23 +413,18 @@ def truncate_table(request):
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def drop_table(request):
     """
     Permanently drops a table from the external database.
     Hardened against SQL injection, permission abuse, and partial failures.
     """
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
-
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
-
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         table_name = data.get('table_name')
         password = data.get('password')
+        cascade = bool(data.get('cascade'))
 
         if not all([connection_id, table_name, password]):
             return JsonResponse({'success': False, 'message': 'Missing required parameters.'}, status=400)
@@ -418,26 +443,33 @@ def drop_table(request):
             return JsonResponse({'success': False, 'message': f"Table '{table_name}' does not exist."}, status=404)
 
         with engine.begin() as connection:
-            query = text(f'DROP TABLE {q}{table_name}{q}')
+            if engine.dialect.name == 'postgresql' and cascade:
+                query = text(f'DROP TABLE {q}{table_name}{q} CASCADE')
+            else:
+                query = text(f'DROP TABLE {q}{table_name}{q}')
             connection.execute(query)
 
         logger.info(f"[{request.user.username}] Dropped table '{table_name}' on connection {connection_id}")
         return JsonResponse({'success': True, 'message': f"Table '{table_name}' has been permanently deleted."})
 
     except Exception as e:
-        logger.error(f"[{request.user.username}] Error dropping table '{table_name}' on connection {connection_id}: {str(e)}")
-        return JsonResponse({'success': False, 'message': f"An error occurred: {str(e)}"}, status=500)
+        msg = str(e)
+        logger.error(f"[{request.user.username}] Error dropping table '{table_name}' on connection {connection_id}: {msg}")
+        # Handle PostgreSQL dependency error (SQLSTATE 2BP01)
+        if 'dependent objects' in msg.lower() or 'Use DROP ... CASCADE' in msg or '2BP01' in msg:
+            return JsonResponse({
+                'success': False,
+                'message': msg,
+                'requires_cascade': True,
+            }, status=409)
+        return JsonResponse({'success': False, 'message': f"An error occurred: {msg}"}, status=500)
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def delete_rows(request):
     """Delete specific rows from a table."""
-    if not request.user.can_delete_rows():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
-        
+                
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         table_name = data.get('table_name')
@@ -476,7 +508,7 @@ def delete_rows(request):
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
 @login_required
-@table_permission_required('view')
+@table_permission_required('table', permission_level='view')
 def get_table_data(request, connection_id, table_name):
     """Get table data with pagination and proper error handling."""
     try:
@@ -583,7 +615,7 @@ def preview_data(request):
         return JsonResponse({'success': False, 'message': f'An error occurred: {str(e)}'})
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='upload')
 def confirm_upload(request):
     """
     Confirm and execute data upload to an existing table with data cleaning and PK generation.
@@ -636,8 +668,15 @@ def confirm_upload(request):
         db_columns_info = inspector.get_columns(table_name)
         db_col_names = [col['name'] for col in db_columns_info]
 
-        numeric_types = {'INT', 'INTEGER', 'BIGINT', 'SMALLINT', 'FLOAT', 'DECIMAL', 'NUMERIC', 'REAL'}
-        date_types = {'DATE', 'DATETIME', 'TIMESTAMP'}
+        numeric_types = {
+            'INT', 'INTEGER', 'BIGINT', 'SMALLINT',
+            'FLOAT', 'REAL', 'DECIMAL', 'NUMERIC',
+            'DOUBLE', 'DOUBLE PRECISION', 'FLOAT8', 'FLOAT4', 'MONEY'  # add these
+        }
+        date_types = {
+            'DATE', 'DATETIME',
+            'TIMESTAMP', 'TIMESTAMP WITHOUT TIME ZONE', 'TIMESTAMP WITH TIME ZONE'  # add these
+        }
 
         for col_info in db_columns_info:
             col_name = col_info['name']
@@ -699,8 +738,6 @@ def confirm_upload(request):
 def create_table(request):
     """Create a new table manually."""
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission Denied'}, status=403)
         
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
@@ -742,15 +779,11 @@ def create_table(request):
         return JsonResponse({'success': False, 'message': f'Database error: {e}'})
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def add_column(request):
     """Add a new column to an existing table."""
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission Denied'}, status=403)
-        
+                
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         
@@ -787,15 +820,11 @@ def add_column(request):
         return JsonResponse({'success': False, 'message': f'Database error: {str(e)}'})
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def drop_column(request):
     """Drop a column from a table."""
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission Denied'}, status=403)
-        
+                
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         engine = get_external_engine(connection_id, request.user) # FIXED
@@ -813,39 +842,104 @@ def drop_column(request):
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='upload')
 def modify_column_type(request):
-    """Modify the data type of a column."""
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
+    import json, re, traceback
+    from sqlalchemy import text
+
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'message': 'Invalid method'}, status=405)
+
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission Denied'}, status=403)
-        
-        data = json.loads(request.body)
-        connection_id = data.get('connection_id')
-        engine = get_external_engine(connection_id, request.user) # FIXED
-        if not engine:
-            return JsonResponse({'success': False, 'message': 'Database not connected.'}, status=400)
-        
-        table_name = data.get('table_name')
-        column_name = data.get('column_name')
-        new_type = data.get('new_type')
-        
-        with engine.begin() as connection:
-            if engine.dialect.name == 'postgresql':
-                query = text(f'ALTER TABLE "{table_name}" ALTER COLUMN "{column_name}" TYPE {new_type} USING "{column_name}"::{new_type}')
-            elif engine.dialect.name == 'mysql':
-                query = text(f'ALTER TABLE `{table_name}` MODIFY COLUMN `{column_name}` {new_type}')
-            elif engine.dialect.name == 'sqlite':
-                return handle_sqlite_column_type_change(connection, table_name, column_name, new_type)
+        data = json.loads(request.body or '{}')
+    except Exception:
+        return JsonResponse({'success': False, 'message': 'Invalid JSON body'}, status=400)
+
+    connection_id = data.get('connection_id')
+    table_name    = data.get('table') or data.get('table_name')
+    column_name   = data.get('column') or data.get('column_name')
+    new_type_raw  = (data.get('new_type') or '').strip()
+    new_type      = new_type_raw.upper()
+    dry_run       = data.get('dry_run') is True
+
+    if not (connection_id and table_name and column_name and new_type):
+        return JsonResponse({'success': False, 'message': 'Missing parameters'}, status=400)
+
+    if not re.match(r'^[A-Z0-9_ (),.]+$', new_type):
+        return JsonResponse({'success': False, 'message': f'Invalid type: {new_type_raw}'}, status=400)
+
+    try:
+        engine  = get_external_engine(connection_id, request.user)
+        dialect = engine.dialect.name
+        quote   = engine.dialect.identifier_preparer.quote
+
+        with engine.begin() as conn:
+            q_table  = quote(table_name)
+            q_column = quote(column_name)
+
+            if dialect == 'postgresql':
+                result = handle_postgres_type_change(conn, q_table, q_column, new_type, dry_run)
+            elif dialect == 'mysql':
+                result = handle_mysql_type_change(conn, q_table, q_column, new_type, dry_run)
+            elif dialect == 'sqlite':
+                result = handle_sqlite_column_type_change(conn, table_name, column_name, new_type)
             else:
-                return JsonResponse({'success': False, 'message': f'Unsupported database type: {engine.dialect.name}'}, status=400)
-            connection.execute(query)
-        
-        return JsonResponse({'success': True, 'message': f'Data type for {column_name} changed to {new_type}.'})
+                return JsonResponse({'success': False, 'message': f'Unsupported engine: {dialect}'}, status=400)
+
+        return JsonResponse({'success': True, 'message': result})
+
     except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+        return JsonResponse({'success': False, 'message': str(e), 'trace': traceback.format_exc()}, status=500)
+    
+
+def handle_postgres_type_change(conn, q_table, q_column, new_type, dry_run=False):
+    numeric_regex = r"^-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$"
+    using_expr = None
+
+    # Build USING expression
+    if new_type.startswith(('DECIMAL', 'NUMERIC')) or new_type in {
+        'INTEGER', 'BIGINT', 'SMALLINT', 'FLOAT', 'REAL', 'DOUBLE PRECISION'
+    }:
+        using_expr = f"""
+        CASE
+            WHEN trim({q_column}::text) ~ '{numeric_regex}'
+            THEN trim({q_column}::text):: {new_type}
+            ELSE NULL
+        END
+        """
+    elif new_type.startswith('DATE'):
+        formats = ['YYYY-MM-DD', 'MM/DD/YYYY', 'MM-DD-YYYY', 'DD/MM/YYYY']
+        parts = [f"to_date({q_column}::text,'{fmt}')" for fmt in formats]
+        using_expr = f"COALESCE({', '.join(parts)})::{new_type}"
+    elif new_type.startswith('TIMESTAMP'):
+        formats = ['YYYY-MM-DD HH24:MI:SS', 'YYYY-MM-DD', 'MM/DD/YYYY', 'MM-DD-YYYY', 'DD/MM/YYYY']
+        parts = [f"to_timestamp({q_column}::text,'{fmt}')" for fmt in formats]
+        using_expr = f"COALESCE({', '.join(parts)})::{new_type}"
+    else:
+        using_expr = f"{q_column}::{new_type}"
+
+    if dry_run:
+        return f"DRY RUN: ALTER TABLE {q_table} ALTER COLUMN {q_column} TYPE {new_type} USING {using_expr}"
+
+    conn.execute(text(f'ALTER TABLE {q_table} ALTER COLUMN {q_column} DROP DEFAULT'))
+    conn.execute(text(f'ALTER TABLE {q_table} ALTER COLUMN {q_column} TYPE {new_type} USING {using_expr}'))
+    return f"PostgreSQL column {q_column} changed to {new_type}."
+
+def handle_mysql_type_change(conn, q_table, q_column, new_type, dry_run=False):
+    if dry_run:
+        return f"DRY RUN: ALTER TABLE {q_table} MODIFY COLUMN {q_column} {new_type}"
+
+    conn.execute(text(f"UPDATE {q_table} SET {q_column} = NULL WHERE TRIM({q_column}) = ''"))
+    conn.execute(text(f'ALTER TABLE {q_table} MODIFY COLUMN {q_column} {new_type}'))
+    return f"MySQL column {q_column} changed to {new_type}."
+
+def handle_sqlite_column_type_change(conn, table_name, column_name, new_type):
+    # Your existing SQLite rebuild logic goes here
+    # Return a message like:
+    return f"SQLite column {column_name} rebuilt with type {new_type}."
+
+
+
 
 def handle_sqlite_column_type_change(connection, table_name, column_name, new_type):
     """Handle SQLite column type changes by creating a new table and copying data."""
@@ -882,15 +976,11 @@ def handle_sqlite_column_type_change(connection, table_name, column_name, new_ty
         raise e
 
 @login_required
-@table_permission_required('edit')
+@table_permission_required('table', permission_level='edit')
 def set_primary_key(request):
     """Set primary key for a table."""
-    if not request.user.can_modify_schema():
-        return JsonResponse({'success': False, 'message': 'Permission denied.'}, status=403)
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'success': False, 'message': 'Permission Denied'}, status=403)
-        
+                
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         engine = get_external_engine(connection_id, request.user) # FIXED
@@ -989,8 +1079,11 @@ def data_management_view(request):
         
         context = {
             'connections': connections,
-            'user_can_upload': request.user.user_type in ['Admin', 'Moderator', 'Uploader'],
-            'user_can_modify': request.user.user_type in ['Admin', 'Moderator'],
+            'user_can_upload': request.user.can_upload_data(),
+            'user_can_modify': request.user.can_modify_schema(),
+            'user_can_delete_rows': request.user.can_delete_rows(),
+            'user_can_truncate': request.user.can_truncate_tables(),
+            'user_can_drop': request.user.can_drop_tables(),
             'initial_connection_id': connections.first().id if connections.exists() else None
         }
         
@@ -1053,8 +1146,6 @@ def analyze_upload(request):
     Optimized for speed and resilience.
     """
     try:
-        if request.user.user_type not in ['Admin', 'Moderator']:
-            return JsonResponse({'error': "Permission Denied"}, status=403)
 
         data = json.loads(request.body)
         temp_filename = data.get('temp_filename')

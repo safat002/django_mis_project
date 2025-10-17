@@ -14,6 +14,7 @@ class DataManagementApp {
             wizardState: {} // To store temp data for multi-step wizards
         };
         this.dom = {};
+        this.permissions = {};
         this.api = new ApiService();
         this.modals = {};
     }
@@ -39,6 +40,7 @@ class DataManagementApp {
 
     cacheDOMElements() {
         this.dom = {
+            root: this.getElementSafe('dataManagementRoot'),
             connectionSelect: this.getElementSafe('connectionSelect'),
             sourceSearchInput: this.getElementSafe('sourceSearchInput'),
             sourceList: this.getElementSafe('sourceList'),
@@ -46,6 +48,17 @@ class DataManagementApp {
             addDataBtn: this.getElementSafe('add-data-btn'),
             refreshBtn: this.getElementSafe('refresh-sources-btn'),
         };
+
+        if (this.dom.root) {
+            this.permissions = {
+                canUpload: this.dom.root.dataset.canUpload === 'true',
+                canCreateFromFile: this.dom.root.dataset.canCreateFromFile === 'true',
+                canModify: this.dom.root.dataset.canModify === 'true',
+                canDeleteRows: this.dom.root.dataset.canDeleteRows === 'true',
+                canTruncate: this.dom.root.dataset.canTruncate === 'true',
+                canDrop: this.dom.root.dataset.canDrop === 'true',
+            };
+        }
     }
 
     initializeModals() {
@@ -81,6 +94,7 @@ class DataManagementApp {
             
             if (target.closest && target.closest('#choiceCreateTable')) return this.renderCreateTableWizard();
             if (target.closest && target.closest('#choiceUploadToTable')) return this.renderUploadToTableWizard();
+            if (target.closest && target.closest('#choiceIntelligentImport')) return openIntelligentImport();
             
             const button = target.closest('button');
             if (!button) return;
@@ -222,17 +236,20 @@ class DataManagementApp {
     }
 
     renderWelcomeView() {
-        this.state.selectedTable = null;
-        this.renderTableList();
-        if (this.dom.workspace) {
-            this.dom.workspace.innerHTML = `
-            <div class="workspace-welcome">
-                <i class="bi bi-hand-index-thumb"></i>
-                <h4>Data Management</h4>
-                <p>Select a connection and table from the left to begin, or click the '+' button to add data.</p>
-            </div>`;
-        }
-    }
+  this.state.selectedTable = null;
+  this.renderTableList();
+  if (this.dom.workspace) {
+    this.dom.workspace.innerHTML = `
+      <div class="workspace-welcome text-center p-5">
+        <i class="bi bi-hand-index-thumb display-6 d-block mb-2"></i>
+        <h4>Data Management</h4>
+        <p class="text-muted">Select a connection and table from the left, or add new data.</p>
+        <button id="add-data-btn" class="btn btn-primary mt-2">
+          <i class="bi bi-plus-lg me-1"></i> Add Data
+        </button>
+      </div>`;
+  }
+}
 
     async renderTableViewer(tableName) {
         if (!this.dom.workspace) return;
@@ -300,12 +317,26 @@ class DataManagementApp {
         }
         this.state.selectedTable = null;
         this.renderTableList();
+
+        const canIntelligentImport = checkImportPermission();
+        const intelligentImportCard = `
+            <div class="col-md-4">
+                <div class="card h-100 wizard-card" id="choiceIntelligentImport" style="cursor: pointer;">
+                    <div class="card-body d-flex flex-column">
+                        <i class="bi bi-magic fs-1 text-primary mb-3"></i>
+                        <h5 class="card-title">Intelligent Import</h5>
+                        <p class="card-text text-muted">Use AI to import and map data.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+
         if (this.dom.workspace) {
             this.dom.workspace.innerHTML = `
             <div class="wizard-container text-center">
                 <h3 class="mb-4">Add Data</h3>
                 <div class="row g-3">
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <div class="card h-100 wizard-card" id="choiceCreateTable" style="cursor: pointer;">
                             <div class="card-body d-flex flex-column">
                                 <i class="bi bi-file-earmark-plus fs-1 text-primary mb-3"></i>
@@ -314,7 +345,7 @@ class DataManagementApp {
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-4">
                         <div class="card h-100 wizard-card" id="choiceUploadToTable" style="cursor: pointer;">
                             <div class="card-body d-flex flex-column">
                                 <i class="bi bi-upload fs-1 text-primary mb-3"></i>
@@ -323,6 +354,7 @@ class DataManagementApp {
                             </div>
                         </div>
                     </div>
+                    ${canIntelligentImport ? intelligentImportCard : ''}
                 </div>
                 <div class="mt-3">
                     <button class="btn btn-sm btn-outline-secondary" id="backToChoicesBtn">
@@ -1186,8 +1218,25 @@ sanitizeMessage(msg) {
             `Confirm: Drop Table`,
             `You are about to permanently delete the entire "${this.state.selectedTable}" table.`,
             async (password) => {
-                await this.api.dropTable(this.state.currentConnectionId, this.state.selectedTable, password);
-                this.handleConnectionChange(this.state.currentConnectionId);
+                try {
+                    await this.api.dropTable(this.state.currentConnectionId, this.state.selectedTable, password, false);
+                    this.handleConnectionChange(this.state.currentConnectionId);
+                } catch (error) {
+                    const message = String(error?.message || error);
+                    // Postgres dependency error hint
+                    const needsCascade = /dependent objects/i.test(message) || /Use DROP .* CASCADE/i.test(message) || /2BP01/.test(message);
+                    if (needsCascade) {
+                        const ok = confirm(`Cannot drop table because other objects depend on it.\n\n${message}\n\nDrop with CASCADE? This will remove dependent constraints/objects.`);
+                        if (ok) {
+                            await this.api.dropTable(this.state.currentConnectionId, this.state.selectedTable, password, true);
+                            this.handleConnectionChange(this.state.currentConnectionId);
+                            return;
+                        } else {
+                            throw error;
+                        }
+                    }
+                    throw error;
+                }
             }
         );
     }
@@ -1348,9 +1397,9 @@ class ApiService {
         });
     }
     
-    dropTable(connectionId, tableName, password) {
+    dropTable(connectionId, tableName, password, cascade = false) {
         return this.fetch('/api/data/drop-table/', {
-            method: 'POST', body: { connection_id: connectionId, table_name: tableName, password: password }
+            method: 'POST', body: { connection_id: connectionId, table_name: tableName, password: password, cascade }
         });
     }
 
@@ -1438,7 +1487,54 @@ class ApiService {
         return cookieValue;
     }
 }
+
+function checkImportPermission() {
+    if (window.dataManagementApp && window.dataManagementApp.permissions) {
+        return !!window.dataManagementApp.permissions.canUpload;
+    }
+    const userType = window.currentUser?.user_type || "";
+    return ["Admin", "Moderator", "Uploader"].includes(userType);
+}
+
+function getCurrentConnectionId() {
+    if (window.dataManagementApp && window.dataManagementApp.state) {
+        return window.dataManagementApp.state.currentConnectionId || null;
+    }
+    try {
+        return sessionStorage.getItem("intelligentImportConnectionId");
+    } catch (_) {
+        return null;
+    }
+}
+
+function showAlert(message, type = "info") {
+    if (type === "error" && window.dataManagementApp && typeof window.dataManagementApp.showError === "function") {
+        window.dataManagementApp.showError(message);
+        return;
+    }
+    window.alert(message);
+}
+
+function openIntelligentImport() {
+    if (!checkImportPermission()) {
+        showAlert("You do not have permission to access the intelligent import feature.", "error");
+        return;
+    }
+
+    if (window.dataManagementApp && typeof window.dataManagementApp.handleIntelligentImportRedirect === "function") {
+        window.dataManagementApp.handleIntelligentImportRedirect();
+        return;
+    }
+
+    const connectionId = getCurrentConnectionId();
+    const targetUrl = connectionId
+        ? `/intelligent-import/?connection=${encodeURIComponent(connectionId)}`
+        : "/intelligent-import/";
+    window.location.href = targetUrl;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const app = new DataManagementApp();
     app.init();
+    window.dataManagementApp = app;
 });
