@@ -641,9 +641,9 @@ def validate_and_preview_data(request):
             session, temp_path, session.column_mapping
         )
 
-        # Store results
-        session.validation_results = validation_results['validation_results']
-        session.preview_data = validation_results['preview_data']
+        # Store results (sanitize for strict JSON)
+        session.validation_results = _convert_to_builtin(validation_results['validation_results'])
+        session.preview_data = _convert_to_builtin(validation_results['preview_data'])
         session.analysis_summary = session.analysis_summary or {}
         session.analysis_summary['last_validation'] = {
             'run_at': timezone.now().isoformat(),
