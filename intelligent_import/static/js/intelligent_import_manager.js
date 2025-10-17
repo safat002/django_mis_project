@@ -73,7 +73,12 @@ class IntelligentImportManager {
 		this.mappingReadonlyBanner = document.getElementById(
 			"mapping-readonly-banner"
 		);
-		this.deleteButton = document.getElementById("delete-import-btn");
+		this.createTemplateContainer = document.getElementById(
+			"create-template-container"
+		);
+
+		this.$addToTemplateBtn = document.getElementById("add-to-template-btn");
+		this.$createTemplateBtn = document.getElementById("create-template-btn");
 
 		this.bindEvents();
 		this.updateConnectionDisplay();
@@ -174,35 +179,17 @@ class IntelligentImportManager {
 		}
 	}
 
-	updateTemplateButtonsVisibility() {
-		const addBtn = this.getElementSafe("add-to-template-btn");
-		const createBtn = this.getElementSafe("create-template-btn");
+	updateTemplateButtonsVisibility(forceShow = false) {
+		const hasAnalysis = !!(
+			this.analysisResults && Object.keys(this.analysisResults).length
+		);
+		const hasSession = !!this.currentSession; // resumed session is enough to enable
+		const show = hasAnalysis || (forceShow && hasSession);
 
-		if (!addBtn || !createBtn) return;
-
-		const canCreate = ["Admin", "Moderator"].includes(this.userType);
-
-		// Hide both buttons if user doesn't have permission
-		if (!canCreate) {
-			addBtn.style.display = "none";
-			createBtn.style.display = "none";
-			return;
-		}
-
-		const hasTemplates =
-			this.templateOptions && this.templateOptions.length > 0;
-		const hasConfidentMatch =
-			this.detectedTemplateId &&
-			(this.analysisResults?.confidence_score || 0) >= 0.75;
-
-		// Show "Add to Template" when we have templates but no confident match
-		// or when we have no templates at all
-		addBtn.style.display =
-			!hasTemplates || !hasConfidentMatch ? "inline-block" : "none";
-
-		// Show "Create Template" when we have templates and a confident match
-		createBtn.style.display =
-			hasTemplates && hasConfidentMatch ? "inline-block" : "none";
+		this.$addToTemplateBtn &&
+			this.$addToTemplateBtn.classList.toggle("d-none", !show);
+		this.$createTemplateBtn &&
+			this.$createTemplateBtn.classList.toggle("d-none", !show);
 	}
 
 	async openTemplateBuilderFromCurrentFile() {
@@ -247,7 +234,10 @@ class IntelligentImportManager {
 					"/intelligent-import/api/suggest-mapping/",
 					{
 						method: "POST",
-						body: JSON.stringify({ headers: headers }),
+						body: JSON.stringify({
+							headers: headers,
+							session_id: this.currentSession || null,
+						}),
 					}
 				);
 				suggestions = resp?.suggestions || {};
@@ -281,6 +271,20 @@ class IntelligentImportManager {
 		if (!tbody) return;
 
 		const row = document.createElement("tr");
+		// Build human-readable suggestions with a tiny badge for new dimensions
+		const sugsHtml = (suggested || [])
+			.slice(0, 3)
+			.map((s) => {
+				const pct = Math.round((s.score || 0) * 100);
+				const base = `${s.table}.${s.column} (${pct}%)`;
+				if (s.create) {
+					// Tiny badge when the suggestion implies creating a new dim table
+					const fk = s.fk_to ? ` (→ ${s.fk_to})` : "";
+					return `${base} <span class="badge bg-success ms-1" title="Will be created and linked to the fact via *_id">new</span>${fk}`;
+				}
+				return base;
+			})
+			.join(" · ");
 		row.innerHTML = `
             <td>
                 <input class=\"form-control form-control-sm src\" value=\"${this.escapeHtml(
@@ -334,7 +338,13 @@ class IntelligentImportManager {
                 <input type=\"checkbox\" class=\"form-check-input req\">
             </td>
             <td><input class=\"form-control form-control-sm def\" placeholder=\"Default value"></td>
-        `;
+	        `;
+
+		// Replace suggestions area with formatted suggestions including 'new' badge
+		const sugDiv = row.querySelector(".sug");
+		if (sugDiv) {
+			sugDiv.innerHTML = `Suggestions: ${sugsHtml}`;
+		}
 
 		tbody.appendChild(row);
 
@@ -513,7 +523,7 @@ class IntelligentImportManager {
 			: "Destination database selected.";
 	}
 
-	setProgressMessage(message, level = "info") {
+	setProgressMessage(message, level = "info", progress = null) {
 		if (!this.progressBanner) {
 			return;
 		}
@@ -526,7 +536,27 @@ class IntelligentImportManager {
 			}[level] || "alert-info";
 
 		this.progressBanner.className = `alert ${levelClass}`;
-		this.progressBanner.textContent = message;
+
+		let progressHtml = "";
+		if (progress !== null) {
+			if (typeof progress === "number") {
+				progressHtml = `
+					<div class="progress mt-2" style="height: 20px;">
+						<div class="progress-bar" role="progressbar" style="width: ${progress}%;" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100">
+							${progress}%
+						</div>
+					</div>
+				`;
+			} else {
+				progressHtml = `
+					<div class="progress mt-2" style="height: 20px;">
+						<div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%;" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"></div>
+					</div>
+				`;
+			}
+		}
+
+		this.progressBanner.innerHTML = `<div>${message}</div>${progressHtml}`;
 		this.progressBanner.style.display = "block";
 	}
 
@@ -535,7 +565,7 @@ class IntelligentImportManager {
 			return;
 		}
 		this.progressBanner.style.display = "none";
-		this.progressBanner.textContent = "";
+		this.progressBanner.innerHTML = "";
 	}
 
 	getTemplateById(templateId) {
@@ -696,7 +726,7 @@ class IntelligentImportManager {
 		}
 
 		try {
-			this.setProgressMessage("Updating report template...", "info");
+			this.setProgressMessage("Updating report template...", "info", true);
 			const response = await this.fetchJson(
 				`/intelligent-import/api/session/${this.currentSession}/report-template/`,
 				{
@@ -772,38 +802,41 @@ class IntelligentImportManager {
 		});
 	}
 
-	sShowError(message) {
-		const displayMessage =
-			typeof message === "string"
-				? message
-				: message?.message || String(message);
-		console.error(displayMessage);
-		if (this.progressBanner) {
-			this.setProgressMessage(displayMessage, "error");
-		} else {
-			window.alert(displayMessage);
-		}
-	}
-
-	sShowSuccess(message) {
-		this.setProgressMessage(message, "success");
-	}
-
 	showError(message) {
 		const displayMessage =
 			typeof message === "string"
 				? message
 				: message?.message || String(message);
 		console.error(displayMessage);
-		if (this.progressBanner) {
-			this.setProgressMessage(displayMessage, "error");
+		if (window.showError) {
+			window.showError(displayMessage);
 		} else {
 			window.alert(displayMessage);
 		}
 	}
 
 	showSuccess(message) {
-		this.setProgressMessage(message, "success");
+		if (window.showSuccess) {
+			window.showSuccess(message);
+		} else {
+			window.alert(message);
+		}
+	}
+
+	showWarning(message) {
+		if (window.showWarning) {
+			window.showWarning(message);
+		} else {
+			window.alert(message);
+		}
+	}
+
+	showInfo(message) {
+		if (window.showInfo) {
+			window.showInfo(message);
+		} else {
+			window.alert(message);
+		}
 	}
 
 	disableControls(disabled) {
@@ -892,30 +925,58 @@ class IntelligentImportManager {
 		formData.append("connection_id", this.activeConnectionId);
 
 		this.disableControls(true);
-		this.setProgressMessage("Uploading and analysing file...", "info");
+		this.setProgressMessage("Uploading and analysing file...", "info", 0);
 
-		try {
-			const response = await this.fetchJson(
-				"/intelligent-import/api/upload-analyze/",
-				{
-					method: "POST",
-					body: formData,
-				}
-			);
+		const xhr = new XMLHttpRequest();
+		xhr.open("POST", "/intelligent-import/api/upload-analyze/", true);
+		xhr.setRequestHeader("X-CSRFToken", this.csrfToken);
+		xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
 
-			this.handleAnalysisResponse(response);
-			this.showSuccess("Analysis complete. Review the suggested mapping.");
-			this.refreshSessions();
-		} catch (error) {
-			if (error?.payload?.duplicate_session_id) {
-				this.showError(error.message || "Duplicate file detected.");
-				await this.enterSession(error.payload.duplicate_session_id);
-			} else {
-				this.showError(error.message || "Upload failed.");
+		xhr.upload.onprogress = (event) => {
+			if (event.lengthComputable) {
+				const percentage = Math.round((event.loaded / event.total) * 100);
+				this.setProgressMessage(
+					"Uploading and analysing file...",
+					"info",
+					percentage
+				);
 			}
-		} finally {
+		};
+
+		xhr.onload = () => {
 			this.disableControls(false);
-		}
+			if (xhr.status >= 200 && xhr.status < 300) {
+				try {
+					const response = JSON.parse(xhr.responseText);
+					this.handleAnalysisResponse(response);
+					this.showSuccess("Analysis complete. Review the suggested mapping.");
+					this.refreshSessions();
+				} catch (error) {
+					this.showError(error.message || "Failed to process server response.");
+				}
+			} else {
+				try {
+					const errorResponse = JSON.parse(xhr.responseText);
+					if (errorResponse?.duplicate_session_id) {
+						this.showError(errorResponse.message || "Duplicate file detected.");
+						this.enterSession(errorResponse.duplicate_session_id);
+					} else {
+						this.showError(
+							errorResponse.error || `Upload failed with status: ${xhr.status}`
+						);
+					}
+				} catch (e) {
+					this.showError(`Upload failed with status: ${xhr.status}`);
+				}
+			}
+		};
+
+		xhr.onerror = () => {
+			this.disableControls(false);
+			this.showError("An error occurred during the upload. Please try again.");
+		};
+
+		xhr.send(formData);
 	}
 
 	handleAnalysisResponse(response) {
@@ -1234,7 +1295,7 @@ class IntelligentImportManager {
 		}
 
 		this.disableControls(true);
-		this.setProgressMessage("Saving column mapping...", "info");
+		this.setProgressMessage("Saving column mapping...", "info", true);
 
 		try {
 			await this.fetchJson("/intelligent-import/api/define-mapping/", {
@@ -1261,7 +1322,7 @@ class IntelligentImportManager {
 			return;
 		}
 
-		this.setProgressMessage("Validating data...", "info");
+		this.setProgressMessage("Validating data...", "info", true);
 
 		try {
 			const response = await this.fetchJson(
@@ -1390,7 +1451,7 @@ class IntelligentImportManager {
 		}
 
 		this.disableControls(true);
-		this.setProgressMessage("Executing import...", "info");
+		this.setProgressMessage("Executing import...", "info", true);
 
 		try {
 			const response = await this.fetchJson(
@@ -1474,7 +1535,37 @@ class IntelligentImportManager {
 			this.resetState();
 			this.refreshSessions();
 		} catch (error) {
-			this.showError(error.message || "Failed to delete session.");
+			const msg = String(error?.message || error || "");
+			const isStateError = /Cannot delete a session/i.test(msg);
+			if (isStateError) {
+				const proceed = typeof window.confirm === "function"
+					? window.confirm(
+						"This session cannot be deleted in its current state.\n\nCancel the session and delete it?"
+					)
+					: true;
+				if (proceed) {
+					try {
+						await this.fetchJson(
+							`/intelligent-import/api/session/${this.currentSession}/cancel/`,
+							{ method: "POST", body: JSON.stringify({}) }
+						);
+						const delResp = await this.fetchJson(
+							`/intelligent-import/api/session/${this.currentSession}/delete/`,
+							{ method: "POST", body: JSON.stringify({}) }
+						);
+						const message = delResp?.message || "Session cancelled and deleted.";
+						this.showSuccess(message);
+						this.resetState();
+						this.refreshSessions();
+						return;
+					} catch (err2) {
+						this.showError(err2?.message || "Failed to cancel and delete session.");
+						this.refreshSessions();
+						return;
+					}
+				}
+			}
+			this.showError(msg || "Failed to delete session.");
 			this.refreshSessions();
 		}
 	}
@@ -1586,6 +1677,17 @@ class IntelligentImportManager {
 
 		this.currentSession = payload.session_id;
 		this.analysisResults = payload.analysis_results || {};
+		if (
+			(!this.analysisResults ||
+				Object.keys(this.analysisResults).length === 0) &&
+			payload &&
+			(payload.columns || payload.headers)
+		) {
+			this.analysisResults = {
+				file_analysis: { columns: payload.headers || payload.columns || [] },
+				suggested_target: payload.suggested_target || null,
+			};
+		}
 		this.suggestedMapping = payload.suggested_mapping || {};
 		this.columnMapping = payload.column_mapping || {};
 		this.targetColumns =
@@ -1617,9 +1719,6 @@ class IntelligentImportManager {
 
 		this.goToStep(payload.step || "upload");
 		this.refreshSessions();
+		this.updateTemplateButtonsVisibility(true);
 	}
 }
-
-document.addEventListener("DOMContentLoaded", function () {
-	window.manager = new IntelligentImportManager();
-});

@@ -4,6 +4,7 @@ Django Views for Intelligent Import System
 Handles schema-driven import with dynamic table creation
 """
 
+from difflib import SequenceMatcher
 import os
 import json
 import logging
@@ -992,13 +993,13 @@ def delete_session(request, session_id):
             request.user.user_type not in ['Moderator', 'Admin']):
             return JsonResponse({'success': False, 'error': 'Permission denied'}, status=403)
 
-        # Restrict which states can be deleted (tune as needed)
-        deletable = {'failed', 'cancelled', 'completed', 'rolled_back'}
-        if session.status not in deletable and request.user.user_type not in ['Moderator', 'Admin']:
+        # Allow owners to delete their own sessions regardless of state.
+        # Non-owners require Moderator/Admin role.
+        if session.user != request.user and request.user.user_type not in ['Moderator', 'Admin']:
             return JsonResponse({
                 'success': False,
-                'error': f"Cannot delete a session in '{session.get_status_display()}' state."
-            }, status=400)
+                'error': 'Permission denied'
+            }, status=403)
 
         # Clean up temp file if present
         if session.temp_filename:
@@ -1455,24 +1456,76 @@ def _score(header, table, column):
     # context boost could be added if many headers pick same table
     return min(score, 1.0)
 
-@login_required 
+@login_required
 @require_http_methods(["POST"])
 def suggest_mapping_api(request):
     """
-    Input: { "headers": ["Unit","Buyer Name",...]}
-    Output: { "suggestions": { "Unit": [{"table":"dim_unit","column":"unit_name","score":0.9}, ...], ... } }
+    Input:  { "headers": ["Unit","Buyer Name", ...], "session_id": "<optional>" }
+    Output: { "suggestions": { "Unit": [ {table, column, score, create?, fk_to?}, ... ] } }
     """
     payload = json.loads(request.body or "{}")
     headers = payload.get("headers") or []
-    out = {}
-    for h in headers:
-        ranked = []
-        for tbl, cols in _ALLOWED_COLUMNS.items():
-            for col in cols:
-                ranked.append({"table": tbl, "column": col, "score": _score(h, tbl, col)})
-        ranked = sorted(ranked, key=lambda x: x["score"], reverse=True)[:5]
-        out[h] = ranked
+    session_id = payload.get("session_id")
+    out = {h: [] for h in headers}
+
+    # Try to use analyzer on the current session’s file so we can reference real DB columns
+    analyzer = None
+    if session_id:
+        session = ImportSession.objects.filter(id=session_id, user=request.user).first()
+        if session and session.temp_filename:
+            from django.conf import settings
+            temp_path = os.path.join(settings.MEDIA_ROOT, 'intelligent_import_temp', session.temp_filename)
+            templates = list(ReportTemplate.objects.filter(is_active=True))
+            analyzer = SchemaAnalyzer(session.connection, existing_templates=templates)
+            try:
+                analysis = analyzer.analyze_file_structure(temp_path)
+            except Exception as e:
+                logger.exception("upload-analyze failed")
+                return JsonResponse({"success": False, "error": f"{e.__class__.__name__}: {e}"}, status=500)
+
+
+            norm = analysis.get("normalized_proposal") or {}
+            target_cols = (analysis.get("target_columns") or {}).keys()
+            fk_map = norm.get("fk_map") or {}
+
+            # Build suggestions list per header: prefer exact/close matches, then FK create suggestions
+            def rank_for(header):
+                ranked = []
+                h = header.strip()
+                # First pass: target table columns by fuzzy distance
+                for col in target_cols:
+                    score = 0.0
+                    cand = col.replace("_", " ").lower()
+                    if h.lower() == cand: score = 0.95
+                    elif h.lower() in cand or cand in h.lower(): score = 0.8
+                    else:
+                        score = SequenceMatcher(None, h.lower(), cand).ratio() * 0.7
+                    ranked.append({"table": analysis.get("suggested_target", {}).get("table_name"), "column": col, "score": round(score, 3)})
+                # Second pass: FK create suggestion if exists in fk_map
+                if header in fk_map:
+                    ranked.append({
+                        "table": fk_map[header]["create_dimension_table"],
+                        "column": header,
+                        "score": 0.9,
+                        "create": True,
+                        "fk_to": norm.get("fact_table"),
+                    })
+                return sorted(ranked, key=lambda x: x["score"], reverse=True)[:5]
+
+            for h in headers:
+                out[h] = rank_for(h)
+
+    # Fallback to static catalog if analyzer not available
+    if analyzer is None:
+        for h in headers:
+            ranked = []
+            for tbl, cols in _ALLOWED_COLUMNS.items():
+                for col in cols:
+                    ranked.append({"table": tbl, "column": col, "score": _score(h, tbl, col)})
+            out[h] = sorted(ranked, key=lambda x: x["score"], reverse=True)[:5]
+
     return JsonResponse({"success": True, "suggestions": out})
+
 
 @login_required
 @require_http_methods(["GET","POST"])
