@@ -22,6 +22,7 @@ class IntelligentImportManager {
 			document.getElementById("active-connection-id")?.value || null;
 
 		this.currentSession = null;
+		this.currentStatus = null;
 		this.analysisResults = {};
 		this.targetColumns = {};
 		this.columnMapping = {};
@@ -693,7 +694,16 @@ class IntelligentImportManager {
 
 	updateSessionActionButtons() {
 		if (this.cancelButton) {
-			this.cancelButton.disabled = !this.currentSession;
+			const cancellable = [
+				"file_uploaded",
+				"analyzing",
+				"template_suggested",
+				"mapping_defined",
+				"mapping_approved",
+				"data_validated",
+				"pending_approval",
+			];
+			this.cancelButton.disabled = !this.currentSession || !cancellable.includes(this.currentStatus || "");
 		}
 		if (this.deleteButton) {
 			this.deleteButton.disabled = !this.currentSession;
@@ -988,6 +998,7 @@ class IntelligentImportManager {
 		this.currentSession = response.session_id;
 		this.updateSessionActionButtons();
 		this.analysisResults = response.analysis_results || {};
+		this.currentStatus = 'template_suggested';
 		this.suggestedMapping = this.analysisResults.suggested_mapping || {};
 		this.targetColumns = response.analysis_results?.target_columns || {};
 
@@ -1502,7 +1513,14 @@ class IntelligentImportManager {
 			this.resetState();
 			this.refreshSessions();
 		} catch (error) {
-			this.showError(error.message || "Failed to cancel session.");
+			const msg = String(error?.message || error || "");
+			if (/already cancelled/i.test(msg) || /cannot be cancelled.*Cancelled/i.test(msg)) {
+				this.showSuccess("Session already cancelled.");
+				this.resetState();
+				this.refreshSessions();
+				return;
+			}
+			this.showError(msg || "Failed to cancel session.");
 			this.refreshSessions();
 		}
 	}
@@ -1544,25 +1562,29 @@ class IntelligentImportManager {
 					)
 					: true;
 				if (proceed) {
+					// Try to cancel first; ignore if it's already cancelled
 					try {
 						await this.fetchJson(
 							`/intelligent-import/api/session/${this.currentSession}/cancel/`,
 							{ method: "POST", body: JSON.stringify({}) }
 						);
-						const delResp = await this.fetchJson(
-							`/intelligent-import/api/session/${this.currentSession}/delete/`,
-							{ method: "POST", body: JSON.stringify({}) }
-						);
-						const message = delResp?.message || "Session cancelled and deleted.";
-						this.showSuccess(message);
-						this.resetState();
-						this.refreshSessions();
-						return;
 					} catch (err2) {
-						this.showError(err2?.message || "Failed to cancel and delete session.");
-						this.refreshSessions();
-						return;
+						const em = String(err2?.message || err2 || "");
+						if (!(/already cancelled/i.test(em) || /cannot be cancelled.*Cancelled/i.test(em))) {
+							this.showError(em || "Failed to cancel session before delete.");
+							this.refreshSessions();
+							return;
+						}
 					}
+					const delResp = await this.fetchJson(
+						`/intelligent-import/api/session/${this.currentSession}/delete/`,
+						{ method: "POST", body: JSON.stringify({}) }
+					);
+					const message = delResp?.message || "Session cancelled and deleted.";
+					this.showSuccess(message);
+					this.resetState();
+					this.refreshSessions();
+					return;
 				}
 			}
 			this.showError(msg || "Failed to delete session.");
@@ -1676,6 +1698,7 @@ class IntelligentImportManager {
 		}
 
 		this.currentSession = payload.session_id;
+		this.currentStatus = payload.status || this.currentStatus || null;
 		this.analysisResults = payload.analysis_results || {};
 		if (
 			(!this.analysisResults ||

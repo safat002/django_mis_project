@@ -1120,6 +1120,13 @@ def cancel_session(request, session_id):
             'data_validated',
             'pending_approval',
         ]
+        # If already cancelled, treat as idempotent success
+        if session.status == 'cancelled':
+            return JsonResponse({
+                'success': True,
+                'message': 'Session already cancelled.'
+            })
+
         if session.status not in cancellable_states:
             return JsonResponse({
                 'success': False,
