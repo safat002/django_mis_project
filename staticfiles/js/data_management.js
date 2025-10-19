@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Data Management Page Application
  * Manages the two-panel UI for viewing and manipulating data.
  * This is a feature-complete version with wizards and schema modification.
@@ -18,13 +18,29 @@ class DataManagementApp {
         this.modals = {};
     }
 
-    // Helper function to safely get element by ID
-    getElementSafe(id) {
+    // Helper: safely get element by ID; optionally suppress warnings
+    getElementSafe(id, quiet = false) {
         const element = document.getElementById(id);
-        if (!element) {
+        if (!element && !quiet) {
             console.warn(`Element with ID ${id} not found`);
         }
         return element;
+    }
+
+    // Helper: hide a Bootstrap modal without leaving focus on a hidden element
+    hideModalSafely(modalInstance, modalRootId) {
+        try {
+            const root = document.getElementById(modalRootId) || (modalInstance && modalInstance._element) || null;
+            const active = document.activeElement;
+            if (active && root && root.contains(active)) {
+                active.blur();
+            }
+        } catch (e) {
+            // no-op
+        }
+        setTimeout(() => {
+            try { modalInstance && modalInstance.hide(); } catch (e) {}
+        }, 0);
     }
 
     // --- INITIALIZATION --- //
@@ -53,13 +69,35 @@ class DataManagementApp {
         if (passwordConfirmModalEl) this.modals.passwordConfirm = new bootstrap.Modal(passwordConfirmModalEl);
 
         const modifySchemaModalEl = this.getElementSafe('modifySchemaModal');
-        if (modifySchemaModalEl) this.modals.modifySchema = new bootstrap.Modal(modifySchemaModalEl);
+        if (modifySchemaModalEl) {
+            this.modals.modifySchema = new bootstrap.Modal(modifySchemaModalEl);
+            // Auto-refresh table view when the modify schema modal is closed
+            modifySchemaModalEl.addEventListener('hidden.bs.modal', () => {
+                if (this.state.selectedTable) {
+                    this.renderTableViewer(this.state.selectedTable);
+                }
+                this.refreshTableListOnly();
+            });
+        }
 
         const addColumnModalEl = this.getElementSafe('addColumnModal');
         if (addColumnModalEl) this.modals.addColumn = new bootstrap.Modal(addColumnModalEl);
 
         const renameColumnModalEl = this.getElementSafe('renameColumnModal');
         if (renameColumnModalEl) this.modals.renameColumn = new bootstrap.Modal(renameColumnModalEl);
+    }
+
+    
+    // Fetch and update only the left table list without resetting selection
+    async refreshTableListOnly() {
+        try {
+            if (!this.state.currentConnectionId) return;
+            const tables = await this.api.getVisibleTables(this.state.currentConnectionId);
+            this.state.tables = tables || [];
+            this.renderTableList();
+        } catch (err) {
+            console.warn('Table list refresh failed', err);
+        }
     }
 
     setupEventListeners() {
@@ -795,7 +833,7 @@ bindUploadStep2Events() {
         }
         
         // ✨ FIXED: Added event listener for the sheet selector dropdown
-        const sheetSelect = this.getElementSafe('wizardSheetSelect');
+        const sheetSelect = this.getElementSafe('wizardSheetSelect', true);
         if (sheetSelect) {
             sheetSelect.addEventListener('change', (e) => {
                 this.state.wizardState.sheet_name = e.target.value;
@@ -913,7 +951,7 @@ renderUploadToTableStep3() {
     // Start the progress bar
     const completeProgress = this.showProgress(statusDiv, 'Analyzing file...');
 
-    const sheetSelect = this.getElementSafe('wizardSheetSelect');
+    const sheetSelect = this.getElementSafe('wizardSheetSelect', true);
     try {
         const result = await this.api.analyzeUpload(
             this.state.wizardState.temp_filename,
@@ -1089,7 +1127,7 @@ sanitizeMessage(msg) {
         
         try {
             await this.api.addColumn(this.state.currentConnectionId, this.state.selectedTable, columnName, columnType);
-            if (this.modals.addColumn) this.modals.addColumn.hide();
+            if (this.modals.addColumn) this.hideModalSafely(this.modals.addColumn, 'addColumnModal');
             this.showError('Column added successfully');
             this.handleModifySchema(); // Refresh the column list
         } catch (error) {
@@ -1116,7 +1154,7 @@ sanitizeMessage(msg) {
         
         try {
             await this.api.renameColumn(this.state.currentConnectionId, this.state.selectedTable, oldName, newName);
-            if (this.modals.renameColumn) this.modals.renameColumn.hide();
+            if (this.modals.renameColumn) this.hideModalSafely(this.modals.renameColumn, 'renameColumnModal');
             this.showError('Column renamed successfully');
             this.handleModifySchema(); // Refresh the column list
         } catch (error) {
@@ -1145,7 +1183,7 @@ sanitizeMessage(msg) {
                 newType
             );
             this.showError(`Column ${columnName} type updated successfully`);
-            if (this.modals.modifySchema) this.modals.modifySchema.hide();
+            if (this.modals.modifySchema) this.hideModalSafely(this.modals.modifySchema, 'modifySchemaModal');
         } catch(error) {
             this.showError(`Failed to update column type: ${error.message}`);
         }
@@ -1229,7 +1267,7 @@ sanitizeMessage(msg) {
             if (!password) return;
             try {
                 await callback(password);
-                if (this.modals.passwordConfirm) this.modals.passwordConfirm.hide();
+                if (this.modals.passwordConfirm) this.hideModalSafely(this.modals.passwordConfirm, 'passwordConfirmModal');
             } catch (error) {
                 const confirmErrorEl = this.getElementSafe('passwordConfirmError');
                 if (confirmErrorEl) {
@@ -1242,7 +1280,13 @@ sanitizeMessage(msg) {
         if (this.modals.passwordConfirm) this.modals.passwordConfirm.show();
     }
     
-    showError(message) { alert(message); }
+    showError(message) {
+        if (typeof window !== 'undefined' && typeof window.showError === 'function') {
+            window.showError(message);
+        } else {
+            console.error('Notification error:', message);
+        }
+    }
     
     escapeHTML(str) {
         if (str === null || str === undefined) return '';
@@ -1286,6 +1330,7 @@ sanitizeMessage(msg) {
 
 }
 
+
 class ApiService {
     constructor() {
         this.csrftoken = this.getCookie('csrftoken');
@@ -1323,10 +1368,11 @@ class ApiService {
         }
     }
     
+    // --- Existing and Correct Methods ---
     getConnections() { return this.fetch('/api/connections/'); }
     getVisibleTables(connectionId) { return this.fetch(`/api/data/visible-tables/${connectionId}/`); }
     getTableData(connectionId, tableName) { return this.fetch(`/api/data/get-table-data/${connectionId}/${tableName}/`); }
-    getColumnsForTable(connectionId, tableName) { return this.fetch(`/api/data/get-columns-for-table/${connectionId}/${tableName}/`); }
+    getColumnsForTable(connectionId, tableName) { return this.fetch(`/api/data/table-columns/${connectionId}/${tableName}/`); }
     
     inspectFile(file) {
         const formData = new FormData();
@@ -1340,32 +1386,6 @@ class ApiService {
         });
     }
 
-    // ✨ FIXED: Added the missing function here
-    previewUploadForMatching(connectionId, tableName, tempFilename, sheetName) {
-        return this.fetch('/api/data/preview-upload-matching/', {
-            method: 'POST',
-            body: {
-                connection_id: connectionId,
-                table_name: tableName,
-                temp_filename: tempFilename,
-                sheet_name: sheetName
-            }
-        });
-    }
-
-    confirmUpload(connectionId, tableName, tempFilename, uploadMethod, mapping) {
-        return this.fetch('/api/data/confirm-upload/', {
-            method: 'POST',
-            body: {
-                connection_id: connectionId,
-                table_name: tableName,
-                temp_filename: tempFilename,
-                upload_method: uploadMethod,
-                mapping: mapping
-            }
-        });
-    }
-
     truncateTable(connectionId, tableName, password) {
         return this.fetch('/api/data/truncate-table/', {
             method: 'POST', body: { connection_id: connectionId, table_name: tableName, password: password }
@@ -1376,21 +1396,6 @@ class ApiService {
         return this.fetch('/api/data/drop-table/', {
             method: 'POST', body: { connection_id: connectionId, table_name: tableName, password: password }
         });
-    }
-
-    getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
     }
 
     deleteRows(connectionId, tableName, pkColumn, pks) {
@@ -1427,22 +1432,60 @@ class ApiService {
             body: { connection_id: connectionId, table_name: tableName, column_name: columnName, new_type: newType }
         });
     }
-
-    uploadToTable(connectionId, tableName, tempFilename, hasHeaders, replaceTable) {
-        return this.fetch('/api/data/upload-data/', {
-            method: 'POST',
-            body: { connection_id: connectionId, table_name: tableName, temp_filename: tempFilename, has_headers: hasHeaders, replace_table: replaceTable }
-        });
-    }
-
+    
     createTableFromImport(connectionId, tableName, schema, tempFilename) {
         return this.fetch('/api/create_table_from_import/', {
             method: 'POST',
             body: { connection_id: connectionId, table_name: tableName, schema: schema, temp_filename: tempFilename }
         });
     }
+
+    // *** ADDED THE TWO MISSING FUNCTIONS FOR THE UPLOAD WIZARD ***
+    previewUploadForMatching(connectionId, tableName, tempFilename, sheetName) {
+        return this.fetch('/api/data/preview-upload-matching/', {
+            method: 'POST',
+            body: {
+                connection_id: connectionId,
+                table_name: tableName,
+                temp_filename: tempFilename,
+                sheet_name: sheetName
+            }
+        });
+    }
+
+    confirmUpload(connectionId, tableName, tempFilename, uploadMethod, mapping) {
+        return this.fetch('/api/data/confirm-upload/', {
+            method: 'POST',
+            body: {
+                connection_id: connectionId,
+                table_name: tableName,
+                temp_filename: tempFilename,
+                sheet_name: this.state?.wizardState?.sheet_name || null,
+                upload_method: uploadMethod,
+                mapping: mapping
+            }
+        });
+    }
+    
+    // --- Utility Method ---
+    getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
 }
 document.addEventListener('DOMContentLoaded', () => {
     const app = new DataManagementApp();
     app.init();
 });
+
+

@@ -5,12 +5,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MIS System{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-  <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'libs/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'libs/font-awesome/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'libs/sweetalert2/sweetalert2.min.css' %}">
+  <link rel="stylesheet" href="{% static 'libs/bootstrap-icons/bootstrap-icons.css' %}">
+  <link rel="stylesheet" href="{% static 'libs/tom-select/tom-select.bootstrap5.css' %}">
+  <link rel="icon" href="{% static 'img/favicon.ico' %}">
   <style>
 [data-theme="corporate"] {
+  --bs-navbar-bg: var(--color-surface);
+  --bs-text-primary: var(--color-text);
+  --bs-border-color-light: var(--color-border);
+  --bs-primary: var(--color-primary);
   --color-white: rgba(255, 255, 255, 1);
   --color-black: rgba(0, 0, 0, 1);
   --color-cream-50: rgba(252, 252, 249, 1);
@@ -218,6 +224,10 @@
   --toast-info-color: #055160;
 }
 [data-theme="ocean_blue"] {
+  --bs-navbar-bg: var(--color-surface);
+  --bs-text-primary: var(--color-text);
+  --bs-border-color-light: var(--color-border);
+  --bs-primary: var(--color-primary);
   --color-white: rgba(255, 255, 255, 1);
   --color-black: rgba(0, 0, 0, 1);
   --color-cream-50: rgba(252, 252, 249, 1);
@@ -335,6 +345,10 @@
   --container-xl: 1280px;
 }
 [data-theme="royal_purple"] {
+  --bs-navbar-bg: var(--color-surface);
+  --bs-text-primary: var(--color-text);
+  --bs-border-color-light: var(--color-border);
+  --bs-primary: var(--color-primary);
   --color-white: rgba(255, 255, 255, 1);
   --color-black: rgba(0, 0, 0, 1);
   --color-cream-50: rgba(252, 252, 249, 1);
@@ -452,6 +466,10 @@
   --container-xl: 1280px;
 }
 [data-theme="sunset_orange"] {
+  --bs-navbar-bg: var(--color-surface);
+  --bs-text-primary: var(--color-text);
+  --bs-border-color-light: var(--color-border);
+  --bs-primary: var(--color-primary);
   --color-white: rgba(255, 255, 255, 1);
   --color-black: rgba(0, 0, 0, 1);
   --color-cream-50: rgba(252, 252, 249, 1);
@@ -568,70 +586,122 @@
   --container-lg: 1024px;
   --container-xl: 1280px;
 }
+/* Theme-aware nav links */
+.navbar .nav-link {
+  color: var(--bs-text-primary);
+}
+.navbar .nav-link.active,
+.navbar .nav-link:hover {
+  color: var(--bs-primary);
+}
+.navbar .dropdown-menu {
+  border: 1px solid var(--bs-border-color-light);
+  box-shadow: var(--bs-box-shadow);
+}
+
 </style>
   <meta name="csrf-token" content="{{ csrf_token }}">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
   <!-- Navbar -->
-  <nav class="navbar navbar-expand-lg navbar-light bg-light page-navbar shadow-sm">
+  <nav class="navbar navbar-expand-lg page-navbar shadow-sm sticky-top" style="background: var(--bs-navbar-bg);">
     <div class="container-fluid">
-      <a class="navbar-brand fw-bold" href="{% url 'mis_app:home' %}">
-        <i class="fas fa-chart-bar me-1"></i>MIS System
+      <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'mis_app:home' %}">
+        <i class="fas fa-chart-bar me-2" style="color: var(--bs-primary)"></i>
+        MIS Portal
       </a>
+
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
         <span class="navbar-toggler-icon"></span>
       </button>
+
       <div class="collapse navbar-collapse" id="mainNav">
+        {% with path=request.path %}
         <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_app:home' %}">Home</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_app:report_builder' %}">Reports</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_app:dashboard_management' %}">Dashboards</a></li>
-          <li class="nav-item"><a class="nav-link" href="{% url 'mis_app:database_management' %}">Databases</a></li>
-          {% if request.user.is_authenticated and request.user.can_manage_users %}
           <li class="nav-item">
-            <a class="nav-link" href="{% url 'mis_app:user_management' %}">
-              <i class="fas fa-users-cog me-1"></i>User Management
+            <a class="nav-link {% if path == '/' or '/home/' in path %}active{% endif %}" href="{% url 'mis_app:home' %}">
+              <i class="fa-solid fa-house me-1"></i> Home
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if '/report-builder/' in path %}active{% endif %}" href="{% url 'mis_app:report_builder' %}">
+              <i class="fa-solid fa-chart-line me-1"></i> Reports
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if '/dashboard' in path %}active{% endif %}" href="{% url 'mis_app:dashboard_management' %}">
+              <i class="fa-solid fa-th-large me-1"></i> Dashboards
+            </a>
+          </li>
+          <!-- NEW: Data Management (visible to any signed-in user) -->
+          <li class="nav-item">
+            <a class="nav-link {% if '/data-management/' in path %}active{% endif %}" href="{% url 'mis_app:data_management' %}">
+              <i class="fa-solid fa-database me-1"></i> Data Management
+            </a>
+          </li>
+
+          {% if request.user.is_authenticated %}
+          <li class="nav-item">
+            <a class="nav-link {% if '/data-model/' in path %}active{% endif %}" href="{% url 'mis_app:data_model_designer' %}">
+              <i class="fa-solid fa-diagram-project me-1"></i> Data Model
             </a>
           </li>
           {% endif %}
+
+          <!-- Admin/Moderator only (NO PARENTHESES) -->
+          {% if request.user.is_authenticated and request.user.user_type == 'Admin' or request.user.is_authenticated and request.user.user_type == 'Moderator' %}
+            <li class="nav-item">
+              <a class="nav-link {% if '/database-management/' in path %}active{% endif %}" href="{% url 'mis_app:database_management' %}">
+                <i class="fa-solid fa-server me-1"></i> Databases
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if '/user-management/' in path %}active{% endif %}" href="{% url 'mis_app:user_management' %}">
+                <i class="fas fa-users-cog me-1"></i> User Management
+              </a>
+            </li>
+          {% endif %}
         </ul>
+        {% endwith %}
+
         <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
           {% if request.user.is_authenticated %}
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userMenu" data-bs-toggle="dropdown">
-              <i class="fas fa-user-circle me-1"></i>
-              {{ request.user.get_full_name|default:request.user.username }}
-            </a>
-            <ul class="dropdown-menu dropdown-menu-end">
-              <li class="dropdown-header text-center text-muted small">
-                {{ request.user.email }}
-              </li>
-              <li><hr class="dropdown-divider"></li>
-              <li>
-                <a class="dropdown-item d-flex align-items-center" href="#" onclick="showThemeSwitcherModal();return false;">
-                  <i class="fas fa-palette me-2"></i>Switch Theme
-                </a>
-              </li>
-              <li><hr class="dropdown-divider"></li>
-              <li>
-                <a class="dropdown-item text-danger" href="{% url 'mis_app:logout' %}">
-                  <i class="fas fa-sign-out-alt me-2"></i>Logout
-                </a>
-              </li>
-            </ul>
-          </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userMenu" data-bs-toggle="dropdown">
+                <i class="fas fa-user-circle me-1"></i>
+                {{ request.user.get_full_name|default:request.user.username }}
+              </a>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li class="dropdown-header text-center text-muted small">
+                  {{ request.user.email }}
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <a class="dropdown-item d-flex align-items-center" href="#" onclick="showThemeSwitcherModal();return false;">
+                    <i class="fas fa-palette me-2"></i>Switch Theme
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <a class="dropdown-item text-danger" href="{% url 'mis_app:logout' %}">
+                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                  </a>
+                </li>
+              </ul>
+            </li>
           {% else %}
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'mis_app:login' %}">
-              <i class="fas fa-sign-in-alt"></i> Login
-            </a>
-          </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'mis_app:login' %}">
+                <i class="fas fa-sign-in-alt"></i> Login
+              </a>
+            </li>
           {% endif %}
         </ul>
       </div>
     </div>
   </nav>
+
 
   <!-- Page Container -->
   <div class="container-fluid mt-4">
@@ -663,10 +733,10 @@
   <!-- Toast Notifications -->
   <div id="toast-container" class="position-fixed top-0 end-0 p-3" style="z-index: 1055;"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+  <script src="{% static 'libs/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'libs/sweetalert2/sweetalert2.all.min.js' %}"></script>
+  <script src="{% static 'libs/tom-select/tom-select.complete.min.js' %}"></script>
   <script src="{% static 'js/toast-notifications.js' %}"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
   <script>
     function showThemeSwitcherModal() {
       var modal = new bootstrap.Modal(document.getElementById('themeSwitchModal'));
@@ -683,6 +753,22 @@
         body: JSON.stringify({theme: theme})
       });
     }
+
+    {% if messages %}
+      document.addEventListener('DOMContentLoaded', function() {
+        {% for message in messages %}
+          {% if message.tags == 'success' %}
+            showSuccess('{{ message|escapejs }}');
+          {% elif message.tags == 'error' %}
+            showError('{{ message|escapejs }}');
+          {% elif message.tags == 'warning' %}
+            showWarning('{{ message|escapejs }}');
+          {% else %}
+            showInfo('{{ message|escapejs }}');
+          {% endif %}
+        {% endfor %}
+      });
+    {% endif %}
   </script>
   {% block extra_js %}{% endblock %}
 </body>

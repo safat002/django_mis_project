@@ -365,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (error) {
             const isTimeout = error.name === 'AbortError';
             console.error('Connection Error:', isTimeout ? 'Timeout' : error.message);
-            alert(isTimeout ? 'Connection timeout. Please try again.' : `Error loading model: ${error.message}`);
+            showError(isTimeout ? 'Connection timeout. Please try again.' : `Error loading model: ${error.message}`);
             resetCanvas();
             updateConnectionStatus('disconnected');
         }
@@ -373,14 +373,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function saveModel() {
     if (!currentConnectionId) {
-        alert("Please select a connection first.");
+        showError("Please select a connection first.");
         return;
     }
 
     try {
         const csrftoken = getCookie('csrftoken');
         if (!csrftoken) {
-            alert('CSRF token missing. Please refresh the page and try again.');
+            showError('CSRF token missing. Please refresh the page and try again.');
             return;
         }
 
@@ -437,11 +437,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const result = await response.json();
         if (!result.success) throw new Error(result.error);
 
-        alert("Model saved successfully!");
+        showSuccess("Model saved successfully!");
         saveHistory();
     } catch (error) {
         console.error('Save error:', error);
-        alert(`Error saving model: ${error.message}`);
+        showError(`Error saving model: ${error.message}`);
     }
 }
 
@@ -1091,7 +1091,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function fetchSuggestedJoins() {
         if (!currentConnectionId) {
-            alert("Please select a connection first.");
+            showError("Please select a connection first.");
             return;
         }
 
@@ -1103,10 +1103,10 @@ document.addEventListener("DOMContentLoaded", () => {
             if (data.success) {
                 showSuggestedJoins(data.joins);
             } else {
-                alert(`Failed to fetch suggested joins: ${data.error}`);
+                showError(`Failed to fetch suggested joins: ${data.error}`);
             }
         } catch (error) {
-            alert(`Error fetching suggested joins: ${error.message}`);
+            showError(`Error fetching suggested joins: ${error.message}`);
         } finally {
             updateConnectionStatus('connected');
         }
@@ -1150,13 +1150,13 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         bootstrap.Modal.getInstance(document.getElementById('suggestJoinsModal')).hide();
-        alert(`${checkboxes.length} joins applied successfully!`);
+        showSuccess(`${checkboxes.length} joins applied successfully!`);
     }
 
     async function testConnection() {
         const connectionId = document.getElementById('connectionSelect').value;
         if (!connectionId) {
-            alert("Please select a connection first.");
+            showError("Please select a connection first.");
             return;
         }
 
@@ -1167,20 +1167,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (data.success) {
                 updateConnectionStatus('connected');
-                alert('Connection test successful!');
+                showSuccess('Connection test successful!');
             } else {
                 updateConnectionStatus('disconnected');
-                alert(`Connection test failed: ${data.error}`);
+                showError(`Connection test failed: ${data.error}`);
             }
         } catch (error) {
             updateConnectionStatus('disconnected');
-            alert(`Connection test error: ${error.message}`);
+            showError(`Connection test error: ${error.message}`);
         }
     }
 
     async function validateModel() {
         if (!currentConnectionId) {
-            alert("Select a database connection first.");
+            showError("Select a database connection first.");
             return;
         }
 
@@ -1197,9 +1197,13 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             const data = await response.json();
-            alert(data.success ? 'Validation passed!' : `Validation failed: ${data.error}`);
+            if (data.success) {
+                showSuccess('Validation passed!');
+            } else {
+                showError(`Validation failed: ${data.error}`);
+            }
         } catch (error) {
-            alert(`Validation failed: ${error.message}`);
+            showError(`Validation failed: ${error.message}`);
         }
     }
 
@@ -1437,3 +1441,5 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById('redoBtn').disabled = true;
     }
 });
+
+

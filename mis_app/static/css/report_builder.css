@@ -153,3 +153,38 @@
     height: 100%;
     overflow-y: auto; /* This makes the table itself scrollable */
 }
+
+/* Sticky table header with per-column filters */
+:root {
+    --rb-header-height: 42px; /* approximate header row height */
+}
+
+#resultsContainer table.rb-results-table thead th {
+    position: sticky;
+    top: 0; /* default for first row, overridden below */
+    z-index: 2;
+    background: var(--bs-card-bg, #fff);
+}
+
+#resultsContainer table.rb-results-table thead tr.rb-header-row th {
+    top: 0;
+    z-index: 3;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.05);
+}
+
+/* We removed the second filter row; only header row is sticky */
+
+/* Filter inputs layout */
+#resultsContainer .rb-filter-cell {
+    min-width: 120px;
+}
+
+#resultsContainer .rb-filter-row input.form-control.form-control-sm {
+    height: 28px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+/* Header filter toggle styling */
+#resultsContainer .header-filter-toggle i { font-size: 0.8rem; }
+#resultsContainer th.rb-header-cell { white-space: nowrap; }

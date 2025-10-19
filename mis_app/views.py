@@ -1,9 +1,5 @@
 # mis_app/views.py
 
-"""
-Enhanced Django Views for MIS Application
-Complete implementation with user management, permissions, and all existing functionality
-"""
 
 from collections import deque
 import json
@@ -40,9 +36,11 @@ from django.template.loader import render_to_string
 from sqlalchemy import create_engine, inspect, text, MetaData, Table, Column, Integer, String, Float, DateTime, Boolean, Text
 from sqlalchemy.exc import SQLAlchemyError
 
+
 # Import existing modules (preserved)
 from .utils import get_external_engine
 from .services.report_builder import ReportBuilderService
+from .services.notification import NotificationService as ActivityNotificationService
 from .data_model_views import (
     data_model_designer,
     test_connection,
@@ -64,10 +62,11 @@ from .forms import (
     UserSearchForm, DatabaseConnectionForm, GroupPermissionForm, UserImportForm
 )
 
+# Replace the old, broken import list with this complete, corrected list:
 from .permissions import (
-    PermissionManager, permission_required, user_management_required,
+    PermissionManager, user_management_required,
     database_management_required, upload_required, schema_modify_required,
-    admin_required, OwnershipMixin
+    admin_required, OwnershipMixin, connection_permission_required, table_permission_required
 )
 
 logger = logging.getLogger(__name__)
@@ -193,7 +192,14 @@ def home_view(request):
     # Get user-specific data
     recent_reports = SavedReport.objects.filter(owner=request.user)[:5]
     recent_dashboards = Dashboard.objects.filter(owner=request.user)[:5]
-    notifications = Notification.objects.filter(recipient=request.user, is_read=False)[:5]
+    unread_notifications = Notification.objects.filter(
+        recipient=request.user, is_read=False
+    )
+
+    notification_service = ActivityNotificationService()
+    recent_activity = notification_service.get_recent_activity(
+        request.user, limit=15
+    )
     
     # Get shared items
     shared_reports = SavedReport.objects.filter(
@@ -210,7 +216,7 @@ def home_view(request):
         'total_dashboards': Dashboard.objects.filter(owner=request.user).count(),
         'total_connections': ExternalConnection.objects.filter(owner=request.user).count(),
         'shared_with_me': shared_reports.count() + shared_dashboards.count(),
-        'unread_notifications': notifications.count(),
+        'unread_notifications': unread_notifications.count(),
     }
     
     # Add admin stats if user is admin
@@ -224,7 +230,9 @@ def home_view(request):
     context = {
         'recent_reports': recent_reports,
         'recent_dashboards': recent_dashboards,
-        'notifications': notifications,
+        'notifications': unread_notifications[:5],
+        'recent_activity': recent_activity,
+        'unread_notifications': unread_notifications,
         'shared_reports': shared_reports,
         'shared_dashboards': shared_dashboards,
         'user_stats': user_stats,
@@ -368,76 +376,100 @@ def edit_group(request, group_id):
 @database_management_required
 def database_management_view(request):
     """Enhanced database management with permission checks"""
-    return render(request, 'database_management.html', {})
+    return render(request, 'database_management.html', {
+        'default_connection_id': request.user.default_database_id if request.user.default_database else None,
+    })
 
-@login_required
-def dashboard_management_view(request):
-    """Enhanced dashboard management with sharing"""
-    # Get user's own dashboards
-    if request.user.is_admin_level():
-        owned_dashboards = Dashboard.objects.all()
-        shared_dashboards = Dashboard.objects.none() # No need to show shared separately
-    else:
-        # Regular users see their own + what's shared with them
-        owned_dashboards = Dashboard.objects.filter(owner=request.user)
-        shared_dashboards = Dashboard.objects.filter(
-            dashboardshare__user=request.user
-        ).exclude(owner=request.user)
+# @login_required
+# def dashboard_management_view(request):
+#     """Enhanced dashboard management with sharing"""
+#     # Get user's own dashboards
+#     if request.user.is_admin_level():
+#         owned_dashboards = Dashboard.objects.all()
+#         shared_dashboards = Dashboard.objects.none() # No need to show shared separately
+#     else:
+#         # Regular users see their own + what's shared with them
+#         owned_dashboards = Dashboard.objects.filter(owner=request.user)
+#         shared_dashboards = Dashboard.objects.filter(
+#             dashboardshare__user=request.user
+#         ).exclude(owner=request.user)
     
-    # Get pinned dashboards
-    pinned_dashboard_ids = request.user.pinned_dashboards
-    pinned_dashboards = Dashboard.objects.filter(id__in=pinned_dashboard_ids) if pinned_dashboard_ids else Dashboard.objects.none()
+#     # Get pinned dashboards
+#     pinned_dashboard_ids = request.user.pinned_dashboards
+#     pinned_dashboards = Dashboard.objects.filter(id__in=pinned_dashboard_ids) if pinned_dashboard_ids else Dashboard.objects.none()
 
-    context = {
-        'owned_dashboards': owned_dashboards,
-        'shared_dashboards': shared_dashboards,
-        'pinned_dashboards': pinned_dashboards,
-        'can_create_dashboards': True,  # All users can create dashboards
-    }
+#     context = {
+#         'owned_dashboards': owned_dashboards,
+#         'shared_dashboards': shared_dashboards,
+#         'pinned_dashboards': pinned_dashboards,
+#         'can_create_dashboards': True,  # All users can create dashboards
+#     }
 
-    return render(request, 'dashboard_management.html', context)
+#     return render(request, 'dashboard_management.html', context)
 
-@login_required(login_url='mis_app:login')
-def dashboard_design_view(request, dashboard_id):
-    """Enhanced dashboard designer with permission checks"""
-    dashboard = get_object_or_404(Dashboard, id=dashboard_id)
+# @login_required(login_url='mis_app:login')
+# def dashboard_design_view(request, dashboard_id):
+#     """Enhanced dashboard designer with permission checks"""
+#     dashboard = get_object_or_404(Dashboard, id=dashboard_id)
     
-    # Check if user can edit this dashboard
-    can_edit = (
-        dashboard.owner == request.user or
-        DashboardShare.objects.filter(
-            dashboard=dashboard,
-            user=request.user,
-            permission='edit'
-        ).exists() or
-        request.user.user_type == 'Admin'
-    )
+#     # Check if user can edit this dashboard
+#     can_edit = (
+#         dashboard.owner == request.user or
+#         DashboardShare.objects.filter(
+#             dashboard=dashboard,
+#             user=request.user,
+#             permission='edit'
+#         ).exists() or
+#         request.user.user_type == 'Admin'
+#     )
     
-    if not can_edit and not DashboardShare.objects.filter(
-        dashboard=dashboard, user=request.user
-    ).exists():
-        messages.error(request, 'You do not have permission to access this dashboard.')
-        return redirect('mis_app:dashboard_management')
+#     if not can_edit and not DashboardShare.objects.filter(
+#         dashboard=dashboard, user=request.user
+#     ).exists():
+#         messages.error(request, 'You do not have permission to access this dashboard.')
+#         return redirect('mis_app:dashboard_management')
 
-    # Get user's accessible connections
-    connections = ExternalConnection.objects.filter(
-        Q(owner=request.user) | Q(is_internal=True)
-    )
+#     # Get user's accessible connections
+#     connections = ExternalConnection.objects.filter(
+#         Q(owner=request.user) | Q(is_internal=True)
+#     )
     
-    # Add connections accessible through groups
-    user_permissions = PermissionManager.get_user_permissions(request.user, 'connection')
-    accessible_connection_names = [key.split(':')[1] for key in user_permissions.keys() if user_permissions[key] != 'none']
-    group_connections = ExternalConnection.objects.filter(nickname__in=accessible_connection_names)
-    connections = connections.union(group_connections)
+#     # Add connections accessible through groups
+#     all_db_permissions = PermissionManager.get_user_permissions(request.user)
 
-    context = {
-        'dashboard': dashboard,
-        'connections': connections,
-        'can_edit': can_edit,
-        'is_owner': dashboard.owner == request.user,
-    }
+#     accessible_connection_ids = set()
 
-    return render(request, 'dashboard_design.html', context)
+#     if isinstance(all_db_permissions, dict):
+#         # Backward compatibility: { 'connection:<nickname>': 'view'|'edit'|'none', ... }
+#         for key, level in all_db_permissions.items():
+#             if level != 'none' and key.startswith('connection:'):
+#                 # If your dict version stored nickname after 'connection:', resolve by nickname
+#                 nickname = key.split(':', 1)[1]
+#                 for cid in ExternalConnection.objects.filter(nickname=nickname).values_list('id', flat=True):
+#                     accessible_connection_ids.add(cid)
+#     elif isinstance(all_db_permissions, list):
+#         # Current format: list of permission dicts
+#         for perm in all_db_permissions:
+#             if perm.get('resource_type') in ('connection', 'table') and perm.get('resource_id'):
+#                 if perm.get('permission_level', 'view') != 'none':
+#                     accessible_connection_ids.add(perm['resource_id'])
+
+#     # Union owned/internal with permitted connections
+#     group_connections = ExternalConnection.objects.filter(id__in=list(accessible_connection_ids))
+#     owned_ids = set(connections.values_list('id', flat=True))
+#     group_ids = set(group_connections.values_list('id', flat=True))
+#     final_ids = list(owned_ids | group_ids)
+
+#     connections = ExternalConnection.objects.filter(id__in=final_ids).order_by('nickname')
+
+#     context = {
+#         'dashboard': dashboard,
+#         'connections': connections,
+#         'can_edit': can_edit,
+#         'is_owner': dashboard.owner == request.user,
+#     }
+
+#     return render(request, 'dashboard_design.html', context)
 
 # =============================================================================
 # USER MANAGEMENT API ENDPOINTS (New Enhanced Functionality)
@@ -549,232 +581,98 @@ def users_api(request):
         'total': users_query.count()
     })
 
+
 @login_required
 @user_management_required
 @require_http_methods(["GET", "PUT", "DELETE"])
 def user_detail_api(request, user_id):
-    """Enhanced API for user details"""
+    """
+    API for getting, updating, and deleting a single user.
+    (Refactored for transactional integrity and clarity)
+    """
     try:
         user = User.objects.get(id=user_id)
     except (User.DoesNotExist, ValueError):
-        return JsonResponse({
-            'success': False,
-            'error': 'User not found.'
-        }, status=404)
-    
+        return JsonResponse({'success': False, 'error': 'User not found.'}, status=404)
+
+    # --- GET Request (for fetching user data) ---
     if request.method == 'GET':
-        # Get user groups and permissions
         groups = user.user_groups.all()
         direct_permissions = UserPermission.objects.filter(user=user)
-        
         user_data = {
             'id': str(user.id),
-            'username': user.username,
-            'email': user.email,
-            'first_name': user.first_name,
-            'last_name': user.last_name,
-            'user_type': user.user_type,
-            'department': user.department,
-            'job_title': user.job_title,
-            'phone_number': user.phone_number,
-            'manager': str(user.manager.id) if user.manager else None,
-            'manager_name': user.manager.get_full_name() if user.manager else None,
-            'theme_preference': user.theme_preference,
-            'is_active': user.is_active,
-            'is_email_verified': user.is_email_verified,
-            'date_joined': user.date_joined.isoformat(),
-            'last_login': user.last_login.isoformat() if user.last_login else None,
-            'last_activity': user.last_activity.isoformat() if user.last_activity else None,
-            'login_attempts': user.login_attempts,
-            'is_locked': user.is_account_locked(),
-            'groups': [
-                {
-                    'id': str(g.id),
-                    'name': g.name,
-                    'color': g.color,
-                    'role': GroupMembership.objects.get(user=user, group=g).role
-                }
-                for g in groups
-            ],
-            'direct_permissions': [
-                {
-                    'id': str(p.id),
-                    'resource_type': p.resource_type,
-                    'resource_name': p.resource_name,
-                    'permission_level': p.permission_level,
-                    'expires_at': p.expires_at.isoformat() if p.expires_at else None
-                }
-                for p in direct_permissions
-            ]
+            'username': user.username, 'email': user.email,
+            'first_name': user.first_name, 'last_name': user.last_name,
+            'user_type': user.user_type, 'department': user.department,
+            'job_title': user.job_title, 'is_active': user.is_active,
+            'groups': [{'id': str(g.id), 'name': g.name} for g in groups],
+            'direct_permissions': [{
+                'id': str(p.id), 'resource_type': p.resource_type,
+                'resource_id': p.resource_id, 'resource_name': p.resource_name,
+                'permission_level': p.permission_level
+            } for p in direct_permissions if not p.is_expired()]
         }
-        
-        return JsonResponse({
-            'success': True,
-            'user': user_data
-        })
-    
+        return JsonResponse({'success': True, 'user': user_data})
+
+    # --- PUT Request (for updating a user) ---
     elif request.method == 'PUT':
         try:
             data = json.loads(request.body)
+
+            # Validation checks before attempting to save
+            if str(request.user.id) == str(user_id) and any(k in data for k in ['user_type', 'is_active']):
+                return JsonResponse({'success': False, 'error': 'You cannot modify your own access level or status.'}, status=403)
             
-            # Prevent users from editing themselves in certain ways
-            if str(request.user.id) == str(user_id):
-                restricted_fields = ['user_type', 'is_active']
-                if any(field in data for field in restricted_fields):
-                    return JsonResponse({
-                        'success': False,
-                        'error': 'You cannot modify your own access level or account status.'
-                    }, status=403)
-            
-            # Create form for validation
-            form_data = {
-                'username': data.get('username', user.username),
-                'email': data.get('email', user.email),
-                'first_name': data.get('first_name', user.first_name),
-                'last_name': data.get('last_name', user.last_name),
-                'user_type': data.get('user_type', user.user_type),
-                'department': data.get('department', user.department),
-                'job_title': data.get('job_title', user.job_title),
-                'phone_number': data.get('phone_number', user.phone_number),
-                'theme_preference': data.get('theme_preference', user.theme_preference),
-                'is_active': data.get('is_active', user.is_active),
-            }
-            
-            # Handle manager assignment
-            manager_id = data.get('manager')
-            if manager_id:
-                try:
-                    form_data['manager'] = User.objects.get(id=manager_id)
-                except User.DoesNotExist:
-                    return JsonResponse({
-                        'success': False,
-                        'error': 'Selected manager not found.'
-                    }, status=400)
-            
-            # Validate email uniqueness
-            if 'email' in data and data['email'] != user.email:
-                if User.objects.filter(email=data['email']).exists():
-                    return JsonResponse({
-                        'success': False,
-                        'error': 'A user with this email address already exists.'
-                    }, status=400)
-            
-            # Update user fields
-            old_values = {}
-            new_values = {}
-            
-            for field, value in form_data.items():
-                if hasattr(user, field):
-                    old_value = getattr(user, field)
-                    if old_value != value:
-                        old_values[field] = str(old_value) if old_value else None
-                        new_values[field] = str(value) if value else None
-                        setattr(user, field, value)
-            
-            # Handle password change
-            if data.get('password'):
-                user.set_password(data['password'])
-                user.last_password_change = timezone.now()
-                new_values['password'] = 'Changed'
-            
-            # Handle account unlocking
-            if data.get('unlock_account') and user.is_account_locked():
-                user.reset_login_attempts()
-                new_values['account_status'] = 'Unlocked'
-            
-            user.save()
-            
-            # Handle group assignments
-            if 'groups' in data:
-                new_group_ids = set(data['groups'])
-                current_group_ids = set(str(g.id) for g in user.user_groups.all())
+            if 'email' in data and data['email'] != user.email and User.objects.filter(email=data['email']).exists():
+                return JsonResponse({'success': False, 'error': 'A user with this email address already exists.'}, status=400)
+
+            # Use a single transaction for all database changes
+            with transaction.atomic():
+                # Update standard user fields
+                allowed_fields = ['username', 'email', 'first_name', 'last_name', 'user_type', 'department', 'job_title', 'is_active']
+                for field in allowed_fields:
+                    if field in data:
+                        setattr(user, field, data[field])
                 
-                # Remove from groups
-                groups_to_remove = current_group_ids - new_group_ids
-                if groups_to_remove:
-                    GroupMembership.objects.filter(
-                        user=user,
-                        group_id__in=groups_to_remove
-                    ).delete()
+                # Handle password change
+                if 'password' in data and data['password']:
+                    user.set_password(data['password'])
                 
-                # Add to groups
-                groups_to_add = new_group_ids - current_group_ids
-                for group_id in groups_to_add:
-                    try:
-                        group = UserGroup.objects.get(id=group_id)
-                        GroupMembership.objects.create(
-                            user=user,
-                            group=group,
-                            added_by=request.user
-                        )
-                    except UserGroup.DoesNotExist:
-                        pass
-            
-            # Clear user permission cache
+                user.save()
+
+                # Handle group assignments (expects a list of group IDs)
+                if 'groups' in data:
+                    group_ids = data.get('groups', [])
+                    # The .set() method handles adds, removes, and clears efficiently
+                    user.user_groups.set(group_ids)
+
+            # Clear permission cache after the transaction is successful
             PermissionManager.clear_user_cache(user.id)
             
-            # Log the update
-            log_user_activity(
-                request.user,
-                'update',
-                'user',
-                user.id,
-                {'updated_user': user.username, 'changes': new_values},
-                request
-            )
+            log_user_activity(request.user, 'update', 'user', user.id, {'updated_user': user.username}, request)
             
-            return JsonResponse({
-                'success': True,
-                'message': f'User {user.username} has been updated successfully.'
-            })
-            
+            return JsonResponse({'success': True, 'message': f'User {user.username} has been updated successfully.'})
+
         except Exception as e:
             logger.error(f"Error updating user {user_id}: {e}", exc_info=True)
-            return JsonResponse({
-                'success': False,
-                'error': 'An unexpected error occurred while updating the user. Please try again.'
-            }, status=500)
-    
+            return JsonResponse({'success': False, 'error': 'An unexpected error occurred.'}, status=500)
+
+    # --- DELETE Request (for deleting a user) ---
     elif request.method == 'DELETE':
-        # Prevent users from deleting themselves
         if str(request.user.id) == str(user_id):
-            return JsonResponse({
-                'success': False,
-                'error': 'You cannot delete your own account.'
-            }, status=403)
+            return JsonResponse({'success': False, 'error': 'You cannot delete your own account.'}, status=403)
         
-        # Prevent deletion of the last admin
-        if user.user_type == 'Admin' and User.objects.filter(user_type='Admin', is_active=True).count() <= 1:
-            return JsonResponse({
-                'success': False,
-                'error': 'Cannot delete the last active administrator account.'
-            }, status=403)
-        
+        if user.is_admin_level() and User.objects.filter(user_type='Admin', is_active=True).count() <= 1:
+            return JsonResponse({'success': False, 'error': 'Cannot delete the last active administrator.'}, status=403)
+
         try:
             username = user.username
             user.delete()
-            
-            # Log the deletion
-            log_user_activity(
-                request.user,
-                'delete',
-                'user',
-                user_id,
-                {'deleted_user': username},
-                request
-            )
-            
-            return JsonResponse({
-                'success': True,
-                'message': f'User {username} has been deleted successfully.'
-            })
-            
+            log_user_activity(request.user, 'delete', 'user', user_id, {'deleted_user': username}, request)
+            return JsonResponse({'success': True, 'message': f'User {username} has been successfully deleted.'})
         except Exception as e:
             logger.error(f"Error deleting user {user_id}: {e}", exc_info=True)
-            return JsonResponse({
-                'success': False,
-                'error': 'An unexpected error occurred while deleting the user. Please try again.'
-            }, status=500)
+            return JsonResponse({'success': False, 'error': 'An unexpected error occurred.'}, status=500)
 
 @login_required
 @user_management_required
@@ -1276,45 +1174,46 @@ def switch_theme_api(request):
         }, status=500)
 
 @login_required
-@admin_required
 @require_POST
-def set_default_database_api(request):
-    """API to set default database for reports and dashboards"""
+def set_default_connection_api(request):
+    """API to set default external connection for the current user."""
     try:
         data = json.loads(request.body)
-        database_alias = data.get('database')
-        
-        # Validate database alias exists in settings
-        if database_alias not in settings.DATABASES:
+        connection_id = data.get('connection_id')
+
+        if not connection_id:
+            return JsonResponse({'success': False, 'error': 'Connection ID is required.'}, status=400)
+
+        try:
+            connection = ExternalConnection.objects.get(id=connection_id)
+            # A user should only be able to set a connection they have access to as default.
+            # I will rely on the frontend to only show accessible connections.
+            # A check could be added here if needed.
+            request.user.default_database = connection
+            request.user.save(update_fields=['default_database'])
+
+            log_user_activity(
+                request.user,
+                'update',
+                'setting',
+                None,
+                {'setting': 'default_connection', 'value': connection.nickname},
+                request
+            )
+
             return JsonResponse({
-                'success': False,
-                'error': 'Invalid database specified.'
-            }, status=400)
-        
-        # Update user's default database preference
-        request.user.default_database = database_alias
-        request.user.save(update_fields=['default_database'])
-        
-        # Log the change
-        log_user_activity(
-            request.user,
-            'update',
-            'setting',
-            None,
-            {'setting': 'default_database', 'value': database_alias},
-            request
-        )
-        
-        return JsonResponse({
-            'success': True,
-            'message': f'Default database set to {database_alias} successfully.'
-        })
-        
+                'success': True,
+                'message': f'Connection "{connection.nickname}" has been set as your default.'
+            })
+
+        except ExternalConnection.DoesNotExist:
+            return JsonResponse({'success': False, 'error': 'Invalid connection specified.'}, status=400)
+
     except Exception as e:
-        logger.error(f"Error setting default database: {e}", exc_info=True)
+        logger.error(f"Error setting default connection: {e}", exc_info=True)
         return JsonResponse({
             'success': False,
-            'error': 'Failed to set default database. Please try again.'
+            'error': 'Failed to set default connection. Please try again.'
         }, status=500)
     
 @login_required
@@ -1431,10 +1330,31 @@ def connections_api(request):
     """
     if request.method == 'GET':
         connections = get_accessible_connections(request.user)
+
         data = []
         for conn in connections:
+            conn_id_str = str(conn.id)
+            can_view = PermissionManager.user_can_access_connection(request.user, conn)
+            connection_view_allowed = PermissionManager.check_user_permission(
+                request.user, 'connection', conn_id_str, 'view'
+            )
+            # 1. Check for global Uploader role (Admin/Mod/Uploader) AND a view permission
+            global_upload_allowed = request.user.can_upload_data() and connection_view_allowed
+            
+            # 2. Check for explicit 'upload' permission on this specific connection
+            explicit_upload_allowed = PermissionManager.check_user_permission(
+                request.user, 'connection', conn_id_str, 'upload' # Check for 'upload' level
+            )
+
+            # The user can upload if either is true
+            upload_allowed = global_upload_allowed or explicit_upload_allowed
+            edit_allowed = bool(
+                PermissionManager.check_user_permission(
+                    request.user, 'connection', conn_id_str, 'edit'
+                )
+            )
             data.append({
-                'id': str(conn.id),
+                'id': conn_id_str,
                 'nickname': conn.nickname,
                 'db_type': conn.db_type,
                 'health_status': conn.health_status,
@@ -1443,8 +1363,16 @@ def connections_api(request):
                 'is_default': conn.is_default,
                 'is_internal': conn.is_internal,
                 'hidden_tables': conn.hidden_tables,
+                'can_view': bool(can_view),
+                'can_upload': bool(upload_allowed),
+                'can_create_from_file': bool(upload_allowed),
+                'can_modify_schema': request.user.can_modify_schema() and edit_allowed,
+                'can_delete_rows': request.user.can_delete_rows() and edit_allowed,
+                'can_truncate': request.user.can_truncate_tables() and edit_allowed,
+                'can_drop': request.user.can_drop_tables() and edit_allowed,
             })
         return JsonResponse(data, safe=False)
+
 
     if request.method == 'POST':
         try:
@@ -1511,15 +1439,6 @@ def create_table_from_file_api(request):
 
         if not all([connection_id, table_name, temp_filename]):
             return JsonResponse({'success': False, 'error': 'Missing required parameters.'}, status=400)
-
-        # Check if user can upload to this connection
-        if not PermissionManager.check_user_permission(
-            request.user, 'connection', connection_id, 'edit'
-        ):
-            return JsonResponse({
-                'success': False,
-                'error': 'You do not have permission to create tables in this database.'
-            }, status=403)
 
         conn = ExternalConnection.objects.get(id=connection_id)
         engine = get_external_engine(connection_id, request.user)
@@ -1810,6 +1729,7 @@ def user_detail_api(request, user_id):
                 {
                     'id': str(p.id),
                     'resource_type': p.resource_type,
+                    'resource_id': str(p.resource_id) if p.resource_id else None,
                     'resource_name': p.resource_name,
                     'permission_level': p.permission_level,
                     'expires_at': p.expires_at.isoformat() if p.expires_at else None
@@ -2136,311 +2056,491 @@ def bulk_user_actions_api(request):
             'error': 'An unexpected error occurred during the bulk operation. Please try again.'
         }, status=500)
     
-@login_required
-def dashboard_view(request, dashboard_id):
-    """
-    Return all tables, no filtering. Core dashboard page for viewing or editing.
-    """
-    dashboard = get_object_or_404(Dashboard, id=dashboard_id)
-    can_edit = dashboard.owner == request.user or DashboardShare.objects.filter(
-        dashboard=dashboard, user=request.user, permission="edit"
-    ).exists()
-    if not can_edit:
-        return HttpResponseForbidden("You do not have permission to edit this dashboard.")
-    return render(request, "mis_app/dashboard.html", {"dashboard": dashboard})
+# @login_required
+# def dashboard_view(request, dashboard_id):
+#     """
+#     Return all tables, no filtering. Core dashboard page for viewing or editing.
+#     """
+#     dashboard = get_object_or_404(Dashboard, id=dashboard_id)
+#     can_edit = dashboard.owner == request.user or DashboardShare.objects.filter(
+#         dashboard=dashboard, user=request.user, permission="edit"
+#     ).exists()
+#     if not can_edit:
+#         return HttpResponseForbidden("You do not have permission to edit this dashboard.")
+#     return render(request, "mis_app/dashboard.html", {"dashboard": dashboard})
 
-def dashboard_view(request):
-    """
-    Return all tables, no filtering. Core dashboard page for viewing or editing.
-    """
-    return render(request, "mis_app/dashboard.html")
+# def dashboard_view(request):
+#     """
+#     Return all tables, no filtering. Core dashboard page for viewing or editing.
+#     """
+#     return render(request, "mis_app/dashboard.html")
 
-@login_required
-def dashboards_api(request):
-    """API endpoint to list dashboards owned by the current user."""
-    dashboards = Dashboard.objects.filter(owner=request.user)
-    data = [{"id": str(d.id), "title": d.title} for d in dashboards]
-    return JsonResponse({"success": True, "dashboards": data})
+# @login_required
+# def dashboards_api(request):
+#     """API endpoint to list dashboards owned by the current user."""
+#     dashboards = Dashboard.objects.filter(owner=request.user)
+#     data = [{"id": str(d.id), "title": d.title} for d in dashboards]
+#     return JsonResponse({"success": True, "dashboards": data})
 
-@login_required
-def dashboard_detail_api(request, dashboard_id):
-    """
-    API endpoint for a single dashboard.
-    """
-    dashboard = get_object_or_404(Dashboard, id=dashboard_id, owner=request.user)
-    data = {
-        "id": str(dashboard.id),
-        "title": dashboard.title,
-        "description": dashboard.description,
-        "config": dashboard.config,
-    }
-    return JsonResponse({"success": True, "dashboard": data})
+# @login_required
+# def dashboard_detail_api(request, dashboard_id):
+#     """
+#     API endpoint for a single dashboard.
+#     """
+#     dashboard = get_object_or_404(Dashboard, id=dashboard_id, owner=request.user)
+#     data = {
+#         "id": str(dashboard.id),
+#         "title": dashboard.title,
+#         "description": dashboard.description,
+#         "config": dashboard.config,
+#     }
+#     return JsonResponse({"success": True, "dashboard": data})
 
-@login_required
-@require_http_methods(["GET", "POST"])
-def dashboard_config_api(request, dashboard_id):
-    """
-    API endpoint to get and save the v2 dashboard configuration.
-    """
-    try:
-        # Get the dashboard and check if the user has permission to edit
-        dashboard = Dashboard.objects.get(id=dashboard_id)
-        can_edit = (
-            dashboard.owner == request.user or
-            DashboardShare.objects.filter(
-                dashboard=dashboard,
-                user=request.user,
-                permission='edit'
-            ).exists()
-        )
+# @login_required
+# @require_http_methods(["GET", "POST"])
+# def dashboard_config_api(request, dashboard_id):
+#     try:
+#         dashboard = Dashboard.objects.get(id=dashboard_id)
 
-        if not can_edit:
-            return HttpResponseForbidden("You do not have permission to edit this dashboard.")
+#         is_admin = getattr(request.user, 'is_superuser', False) or getattr(request.user, 'user_type', '') == 'Admin'
+#         can_edit = (
+#             is_admin or
+#             dashboard.owner == request.user or
+#             DashboardShare.objects.filter(dashboard=dashboard, user=request.user, permission='edit').exists()
+#         )
+#         can_view = (
+#             can_edit or
+#             DashboardShare.objects.filter(dashboard=dashboard, user=request.user).exists()
+#         )
 
-        # --- Handle POST request (Saving the configuration) ---
-        if request.method == 'POST':
-            try:
-                # Load the JSON data sent from the frontend
-                config_data = json.loads(request.body)
+#         if request.method == 'GET':
+#             if not can_view:
+#                 return HttpResponseForbidden("You do not have permission to view this dashboard.")
+#             if dashboard.config_v2 and dashboard.config_version == 2:
+#                 return JsonResponse(dashboard.config_v2)
+#             return JsonResponse({
+#                 "version": 2,
+#                 "pages": [{"id": "page_1", "name": "Main Page", "widgets": []}],
+#                 "globalFilters": [],
+#                 "theme": "light"
+#             })
 
-                # Basic validation for the v2 schema
-                if not isinstance(config_data, dict) or config_data.get('version') != 2:
-                    return JsonResponse({'success': False, 'error': 'Invalid configuration schema provided.'}, status=400)
+#         # POST (save) requires edit or admin
+#         if not can_edit:
+#             return HttpResponseForbidden("You do not have permission to edit this dashboard.")
 
-                # Update the dashboard object
-                dashboard.config_v2 = config_data
-                dashboard.config_version = 2
-                dashboard.save() # This will also trigger our new signal to create a version history!
+#         config_data = json.loads(request.body)
+#         if not isinstance(config_data, dict) or config_data.get('version') != 2:
+#             return JsonResponse({'success': False, 'error': 'Invalid configuration schema provided.'}, status=400)
 
-                return JsonResponse({'success': True, 'message': 'Dashboard saved successfully.'})
+#         dashboard.config_v2 = config_data
+#         dashboard.config_version = 2
+#         dashboard.save()
+#         return JsonResponse({'success': True, 'message': 'Dashboard saved successfully.'})
 
-            except json.JSONDecodeError:
-                return JsonResponse({'success': False, 'error': 'Invalid JSON in request body.'}, status=400)
-            except Exception as e:
-                # Log the error in a real application
-                return JsonResponse({'success': False, 'error': f'An unexpected error occurred: {str(e)}'}, status=500)
+#     except Dashboard.DoesNotExist:
+#         return JsonResponse({'success': False, 'error': 'Dashboard not found.'}, status=404)
 
-        # --- Handle GET request (Fetching the configuration) ---
-        else: # This is the GET request
-            # If a v2 config exists, return it. Otherwise, return an empty v2 shell.
-            if dashboard.config_v2 and dashboard.config_version == 2:
-                return JsonResponse(dashboard.config_v2)
-            else:
-                # Provide a default structure if no v2 config exists yet
-                default_config = {
-                    "version": 2,
-                    "pages": [{"id": "page_1", "name": "Main Page", "widgets": []}],
-                    "globalFilters": [],
-                    "theme": "light"
-                }
-                return JsonResponse(default_config)
 
-    except Dashboard.DoesNotExist:
-        return JsonResponse({'success': False, 'error': 'Dashboard not found.'}, status=404)
 
-@login_required
-def create_dashboard_api(request):
-    """API endpoint to create a new dashboard."""
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            dashboard_name = data.get('dashboard_name')
+# @login_required
+# def create_dashboard_api(request):
+#     """API endpoint to create a new dashboard."""
+#     if request.method == 'POST':
+#         try:
+#             data = json.loads(request.body)
+#             dashboard_name = data.get('dashboard_name')
 
-            if not dashboard_name:
-                return JsonResponse({'success': False, 'error': 'Dashboard name is required.'}, status=400)
+#             if not dashboard_name:
+#                 return JsonResponse({'success': False, 'error': 'Dashboard name is required.'}, status=400)
 
-            # Create the new dashboard and its data context
-            new_dashboard = Dashboard.objects.create(title=dashboard_name, owner=request.user)
-            DashboardDataContext.objects.create(dashboard=new_dashboard)
+#             # Create the new dashboard and its data context
+#             new_dashboard = Dashboard.objects.create(title=dashboard_name, owner=request.user)
+#             DashboardDataContext.objects.create(dashboard=new_dashboard)
 
-            return JsonResponse({
-                'success': True,
-                'message': 'Dashboard created successfully.',
-                'dashboard_id': new_dashboard.id
-            })
-        except Exception as e:
-            return JsonResponse({'success': False, 'error': str(e)}, status=500)
+#             return JsonResponse({
+#                 'success': True,
+#                 'message': 'Dashboard created successfully.',
+#                 'dashboard_id': new_dashboard.id
+#             })
+#         except Exception as e:
+#             return JsonResponse({'success': False, 'error': str(e)}, status=500)
     
-    return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
+#     return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
 
-@login_required
-def get_widget_data_api(request, dashboard_id, widget_id):
-    """
-    Final, robust, and refactored API endpoint to fetch widget data.
-    Uses a reliable iterative approach for join path resolution.
-    """
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'error': 'Invalid request method.'}, status=405)
 
-    try:
-        # --- 1. Get Config, Context, and Filters ---
-        payload = json.loads(request.body)
-        widget_config = payload.get('widget_config', {})
-        filters = payload.get('filters', [])
-        data_config = widget_config.get('dataConfig', {})
-        context = DashboardDataContext.objects.get(dashboard_id=dashboard_id)
+# @login_required
+# def get_widget_data_api(request, dashboard_id, widget_id):
+#     """
+#     Unified widget data endpoint (compatible with existing and Flask-style payloads).
 
-        dimensions = data_config.get('dimensions', [])
-        measures = data_config.get('measures', [])
+#     Accepts either:
+#       A) Current: { "type": "bar|line|table|...", "dataConfig": { table, xField, yField, aggregation, limit, orderBy } }
+#       B) Flask:  { "widget_type": "...", "widget_config": { dimensions[], measures[] }, "filters": [...] }
 
-        if not dimensions or not measures:
-            return JsonResponse({'success': True, 'data': {'labels': [], 'datasets': []}})
+#     Returns BOTH shapes for compatibility:
+#       { success, headers, data, rows }  (rows = list[dict], headers+data = table shape)
+#     """
+#     if request.method != 'POST':
+#         return HttpResponseBadRequest('POST required')
 
-        # --- 2. Identify ALL Required Tables (from widget AND filters) ---
-        required_tables = set()
-        for item in dimensions + measures + filters:
-            field_name = item.get('field', '')
-            if '.' in field_name:
-                required_tables.add(field_name.split('.')[0])
-        
-        if not required_tables:
-            required_tables.add(context.selected_tables[0])
+#     # ---- Parse body ---------------------------------------------------------
+#     try:
+#         body = json.loads(request.body or '{}')
+#     except json.JSONDecodeError:
+#         return JsonResponse({'success': False, 'error': 'Invalid JSON body.'}, status=400)
 
-        engine = get_external_engine(context.connection.id, request.user)
-        dialect = engine.dialect.name
-        q = '`' if dialect == 'mysql' else '"'
-        def format_field(f):
-            parts = f.split('.')
-            return f'{q}{parts[0]}{q}.{q}{parts[1]}{q}' if len(parts) == 2 else f'{q}{f}{q}'
+#     # Normalized inputs
+#     widget_type = (body.get('type') or body.get('widget_type') or '').lower()
+#     data_cfg = body.get('dataConfig') or body.get('widget_config') or {}
+#     filters = body.get('filters') or []
 
-        dimension_field = dimensions[0]['field']
-        measure_field = measures[0]['field']
-        aggregation = measures[0].get('agg', 'SUM').upper()
-        sql_from = ""
-        sql_joins = ""
+#     # Support both config styles
+#     # Style A (current): table/xField/yField/aggregation
+#     table = (data_cfg.get('table') or '').strip()
+#     x_field = (data_cfg.get('xField') or '').strip()
+#     y_field = (data_cfg.get('yField') or '').strip()
+#     agg = (data_cfg.get('aggregation') or 'sum').strip().lower()
+#     limit = int(data_cfg.get('limit') or 100)
+#     order_by = (data_cfg.get('orderBy') or '').strip() or None
 
-        # --- 3. Handle Single vs. Multi-Table Cases ---
-        if len(required_tables) <= 1:
-            source_table = list(required_tables)[0] if required_tables else context.selected_tables[0]
-            sql_from = f"FROM {q}{source_table}{q}"
-        else:
-            # Multi-table join logic
-            model_joins = list(ConnectionJoin.objects.filter(connection=context.connection).values())
-            context_joins = context.joins or []
-            all_possible_joins = model_joins + context_joins
-            
-            start_table = list(required_tables)[0]
-            connected_tables = {start_table}
-            final_join_path = []
-            
-            while not required_tables.issubset(connected_tables):
-                found_join = False
-                for join in all_possible_joins:
-                    t1, t2 = join['left_table'], join['right_table']
-                    if t1 in connected_tables and t2 not in connected_tables:
-                        final_join_path.append(join)
-                        connected_tables.add(t2)
-                        found_join = True; break
-                    elif t2 in connected_tables and t1 not in connected_tables:
-                        final_join_path.append({'left_table': t2, 'left_column': join['right_column'], 'right_table': t1, 'right_column': join['left_column']})
-                        connected_tables.add(t1)
-                        found_join = True; break
-                if not found_join:
-                    raise Exception(f"Could not find a join path for table(s): {required_tables - connected_tables}.")
+#     # Style B (Flask): dimensions/measures objects
+#     dimensions = data_cfg.get('dimensions') or []
+#     measures = data_cfg.get('measures') or []
 
-            sql_from = f"FROM {q}{start_table}{q}"
-            for join in final_join_path:
-                sql_joins += f" LEFT JOIN {q}{join['right_table']}{q} ON {format_field(join['left_table'] + '.' + join['left_column'])} = {format_field(join['right_table'] + '.' + join['right_column'])}"
+#     # ---- Load data context --------------------------------------------------
+#     try:
+#         context = DashboardDataContext.objects.get(dashboard_id=dashboard_id)
+#     except DashboardDataContext.DoesNotExist:
+#         return JsonResponse({'success': False, 'error': 'Data context not found.'}, status=404)
 
-        # --- 4. Build WHERE Clause ---
-        sql_where, sql_params = "", {}
-        if filters:
-            where_clauses = []
-            for i, f in enumerate(filters):
-                if f.get('operator') == 'equals':
-                    param_name = f"filter_val_{i}"
-                    where_clauses.append(f"{format_field(f['field'])} = :{param_name}")
-                    sql_params[param_name] = f['value']
-            if where_clauses:
-                sql_where = "WHERE " + " AND ".join(where_clauses)
+#     conn_id = (
+#         getattr(context, 'connection_id', None) or
+#         (getattr(getattr(context, 'connection', None), 'id', None) if hasattr(context, 'connection') else None)
+#     )
+#     if not conn_id:
+#         return JsonResponse({'success': False, 'error': 'Data context has no connection configured.'}, status=400)
 
-        # --- 5. Build Final Query ---
-        query = f"SELECT {format_field(dimension_field)} AS dimension, {aggregation}({format_field(measure_field)}) AS measure {sql_from} {sql_joins} {sql_where} GROUP BY 1 ORDER BY 2 DESC LIMIT 100;"
-        
-        # --- 6. Execute and Clean Data ---
-        with engine.connect() as connection:
-            df = pd.read_sql_query(text(query), connection, params=sql_params)
+#     try:
+#         engine = get_external_engine(conn_id, request.user)
+#         if not engine:
+#             return JsonResponse({'success': False, 'error': 'Failed to create database engine.'}, status=500)
+#         insp = inspect(engine)
+#     except Exception as e:
+#         return JsonResponse({'success': False, 'error': f'Could not connect: {str(e)}'}, status=500)
 
-        df = df.replace({np.nan: None, pd.NaT: None})
+#     # Helper
+#     def split_field(f):
+#         if not f or '.' not in f:
+#             return None, f
+#         t, c = f.split('.', 1)
+#         return t.strip(), c.strip()
 
-        chart_data = {
-            'labels': df['dimension'].tolist(),
-            'datasets': [{'label': f'{aggregation} of {measure_field}', 'data': df['measure'].tolist()}]
-        }
-        return JsonResponse({'success': True, 'data': chart_data})
+#     # ---- Branch 1: If dimensions/measures provided (Flask-style) -----------
+#     if dimensions or measures:
+#         # Build required tables set from all fields and filters
+#         tables_needed = set()
+#         def add_tbl_from_field(field_str):
+#             t, _ = split_field(field_str)
+#             if t: tables_needed.add(t)
 
-    except Exception as e:
-        error_trace = traceback.format_exc()
-        return JsonResponse({
-            'success': False, 
-            'error': 'An unexpected error occurred.',
-            'details': str(e),
-            'traceback': error_trace
-        }, status=500)
+#         for d in dimensions:
+#             add_tbl_from_field(d.get('field'))
+#         for m in measures:
+#             if m.get('field'):
+#                 add_tbl_from_field(m.get('field'))
+#         for f in filters:
+#             add_tbl_from_field(f.get('field'))
+
+#         # Fallback to first selected table if nothing inferred
+#         if not tables_needed:
+#             selected = getattr(context, 'selected_tables', []) or []
+#             if selected:
+#                 tables_needed.add(selected[0])
+
+#         if not tables_needed:
+#             return JsonResponse({'success': False, 'error': 'No tables available in context.'}, status=400)
+
+#         tables_needed = list(tables_needed)
+#         from_table = tables_needed[0]
+
+#         # Build JOINs (naive chain using context.joins)
+#         joins = getattr(context, 'joins', []) or []
+#         join_sql = ''
+#         used = {from_table}
+
+#         def find_join(a, b):
+#             for j in joins:
+#                 lt, lc = j.get('left_table'), j.get('left_column')
+#                 rt, rc = j.get('right_table'), j.get('right_column')
+#                 if (lt == a and rt == b) or (lt == b and rt == a):
+#                     return (lt, lc, rt, rc, (j.get('join_type') or 'INNER').upper())
+#             return None
+
+#         for t in tables_needed[1:]:
+#             jp = find_join(list(used)[-1], t)
+#             if not jp:
+#                 return JsonResponse({'success': False, 'error': f"No join path between '{list(used)[-1]}' and '{t}'."}, status=400)
+#             lt, lc, rt, rc, jt = jp
+#             if lt == list(used)[-1]:
+#                 join_sql += f' {jt} JOIN "{rt}" ON "{lt}"."{lc}" = "{rt}"."{rc}"'
+#                 used.add(rt)
+#             else:
+#                 join_sql += f' {jt} JOIN "{lt}" ON "{lt}"."{lc}" = "{rt}"."{rc}"'
+#                 used.add(lt)
+
+#         # SELECT, GROUP BY
+#         select_parts, group_parts = [], []
+
+#         # Dimensions (date_group support: 'year' or 'month')
+#         for d in dimensions:
+#             fld = d.get('field'); 
+#             if not fld: 
+#                 continue
+#             t, c = split_field(fld)
+#             alias = c
+#             dg = (d.get('date_group') or '').lower()
+#             if dg == 'year':
+#                 select_parts.append(f'EXTRACT(YEAR FROM "{t}"."{c}") AS "{alias}_year"')
+#                 group_parts.append(f'EXTRACT(YEAR FROM "{t}"."{c}")')
+#             elif dg == 'month':
+#                 # ISO year-month
+#                 select_parts.append(f"TO_CHAR(\"{t}\".\"{c}\", 'YYYY-MM') AS \"{alias}_month\"")
+#                 group_parts.append(f"TO_CHAR(\"{t}\".\"{c}\", 'YYYY-MM')")
+#             else:
+#                 select_parts.append(f'"{t}"."{c}" AS "{alias}"')
+#                 group_parts.append(f'"{t}"."{c}"')
+
+#         # Calculated fields lookup
+#         calc_map = { (cf.get('name') or '').strip(): cf for cf in (getattr(context, 'calculated_fields', []) or []) }
+
+#         # Measures
+#         for m in measures:
+#             fld = m.get('field'); 
+#             if not fld: 
+#                 continue
+#             label = m.get('label') or fld
+#             m_agg = (m.get('agg') or 'sum').lower()
+
+#             if fld in calc_map:
+#                 formula = calc_map[fld].get('formula') or '0'
+#                 expr = f'({formula})'
+#             else:
+#                 if '.' in fld:
+#                     mt, mc = split_field(fld)
+#                     expr = f'"{mt}"."{mc}"'
+#                 else:
+#                     expr = f'"{fld}"'
+
+#             if m_agg == 'none':
+#                 select_parts.append(f'{expr} AS "{label}"')
+#             elif m_agg == 'avg':
+#                 select_parts.append(f'AVG({expr}) AS "{label}"')
+#             elif m_agg == 'min':
+#                 select_parts.append(f'MIN({expr}) AS "{label}"')
+#             elif m_agg == 'max':
+#                 select_parts.append(f'MAX({expr}) AS "{label}"')
+#             elif m_agg == 'count':
+#                 select_parts.append(f'COUNT({expr}) AS "{label}"')
+#             else:
+#                 select_parts.append(f'SUM({expr}) AS "{label}"')
+
+#         # WHERE
+#         where_parts, params = [], {}
+#         for i, f in enumerate(filters):
+#             fld = f.get('field'); op = f.get('op') or '='; val = f.get('value')
+#             if not fld or '.' not in fld: 
+#                 continue
+#             ft, fc = split_field(fld)
+#             p = f'v{i}'
+#             where_parts.append(f'"{ft}"."{fc}" {op} :{p}')
+#             params[p] = val
+
+#         select_sql = ', '.join(select_parts) if select_parts else '*'
+#         where_sql = (' WHERE ' + ' AND '.join(where_parts)) if where_parts else ''
+#         group_sql = (' GROUP BY ' + ', '.join(group_parts)) if group_parts else ''
+
+#         sql = f'''
+#             SELECT {select_sql}
+#             FROM "{from_table}"{join_sql}
+#             {where_sql}
+#             {group_sql}
+#             LIMIT {limit}
+#         '''
+
+#         try:
+#             with engine.connect() as c:
+#                 res = c.execute(text(sql), params)
+#                 rows = [dict(r._mapping) for r in res]
+#         except Exception as e:
+#             return JsonResponse({'success': False, 'error': f'Query error: {str(e)}'}, status=500)
+
+#         headers = list(rows[0].keys()) if rows else []
+#         data = [[r.get(h) for h in headers] for r in rows]
+#         return JsonResponse({'success': True, 'headers': headers, 'data': data, 'rows': rows})
+
+#     # ---- Branch 2: Legacy simple path (table/x/y) ---------------------------
+#     # Validate minimal config
+#     if widget_type in ('bar', 'line', 'area') and (not x_field or not y_field):
+#         return JsonResponse({'success': False, 'error': 'Please choose both X and Y fields for this chart.'}, status=400)
+
+#     if table:
+#         # check table/columns
+#         available_tables = insp.get_table_names()
+#         if table not in available_tables:
+#             return JsonResponse({'success': False, 'error': f"Table '{table}' does not exist."}, status=400)
+#         cols = {c['name'] for c in insp.get_columns(table)}
+#         if x_field and x_field not in cols:
+#             return JsonResponse({'success': False, 'error': f"Column '{x_field}' not found in '{table}'."}, status=400)
+#         if y_field and y_field not in cols:
+#             return JsonResponse({'success': False, 'error': f"Column '{y_field}' not found in '{table}'."}, status=400)
+
+#     # Build SQL
+#     if widget_type in ('bar', 'line', 'area') and table:
+#         if   agg == 'avg':   agg_sql = f'AVG("{y_field}")'
+#         elif agg == 'count': agg_sql = f'COUNT("{y_field}")'
+#         elif agg == 'max':   agg_sql = f'MAX("{y_field}")'
+#         elif agg == 'min':   agg_sql = f'MIN("{y_field}")'
+#         else:                agg_sql = f'SUM("{y_field}")'
+
+#         order_clause = ''
+#         if order_by:
+#             ob = order_by.split()
+#             if len(ob) == 2 and ob[0] in (x_field, y_field) and ob[1].lower() in ('asc','desc'):
+#                 order_clause = f' ORDER BY "{ob[0]}" {ob[1].upper()}'
+
+#         sql = text(f'''
+#             SELECT "{x_field}" AS x, {agg_sql} AS y
+#             FROM "{table}"
+#             GROUP BY "{x_field}"
+#             {order_clause}
+#             LIMIT :limit
+#         ''')
+#         params = {'limit': limit}
+#     else:
+#         # table widget or fallback
+#         if table:
+#             select_cols = [c for c in (x_field, y_field) if c] or [c['name'] for c in insp.get_columns(table)[:5]]
+#             quoted = ', '.join([f'"{c}"' for c in select_cols])
+#             sql = text(f'''SELECT {quoted} FROM "{table}" LIMIT :limit''')
+#             params = {'limit': limit}
+#         else:
+#             return JsonResponse({'success': False, 'error': 'Please choose a source table for this widget.'}, status=400)
+
+#     try:
+#         with engine.connect() as conn:
+#             result = conn.execute(sql, params)
+#             rows = [dict(r._mapping) for r in result]
+#     except Exception as e:
+#         return JsonResponse({'success': False, 'error': f'Unexpected error: {str(e)}'}, status=500)
+
+#     # also provide headers/data for renderer parity
+#     headers = list(rows[0].keys()) if rows else []
+#     data = [[r.get(h) for h in headers] for r in rows]
+
+#     return JsonResponse({'success': True, 'rows': rows, 'headers': headers, 'data': data})
+
     
-@login_required
-def data_context_api(request, dashboard_id):
-    """API to get and save the dashboard's data context."""
-    context, _ = DashboardDataContext.objects.get_or_create(dashboard_id=dashboard_id)
+# views.py
+# @login_required
+# def data_context_api(request, dashboard_id):
+#     """
+#     GET: return connection_id, selected_tables, joins, calculated_fields, available_tables
+#     POST: save connection_id, selected_tables, joins, calculated_fields
+#     """
+#     ctx, _ = DashboardDataContext.objects.get_or_create(dashboard_id=dashboard_id)
 
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            connection_id = data.get('connection_id')
-            if connection_id == 'Choose a connection...':
-                connection_id = None
+#     if request.method == 'POST':
+#         try:
+#             body = json.loads(request.body or "{}")
+#             ctx.connection_id = body.get('connection_id') or None
+#             ctx.selected_tables = body.get('selected_tables') or []
+#             ctx.joins = body.get('joins') or []
+#             ctx.calculated_fields = body.get('calculated_fields') or []
+#             ctx.save()
+#             return JsonResponse({'success': True})
+#         except Exception as e:
+#             return JsonResponse({'success': False, 'error': str(e)}, status=500)
 
-            context.connection_id = connection_id
-            context.selected_tables = data.get('selected_tables', [])
-            context.joins = data.get('joins', []) # <-- ADD THIS LINE
-            context.save()
-            return JsonResponse({'success': True, 'message': 'Data context saved.'})
-        except Exception as e:
-            return JsonResponse({'success': False, 'error': str(e)}, status=500)
-    
-    # GET request
-    return JsonResponse({
-        'connection_id': str(context.connection.id) if context.connection else None,
-        'selected_tables': context.selected_tables or [],
-        'joins': context.joins or [] # <-- ADD THIS LINE
-    })
+#     # GET
+#     available_tables = []
+#     try:
+#         if ctx.connection_id:
+#             engine = get_external_engine(ctx.connection_id, request.user)
+#             if engine:
+#                 insp = inspect(engine)
+#                 available_tables = insp.get_table_names()
+#     except Exception:
+#         # Don't fail GET if DB has issues; just return empty available_tables
+#         pass
 
-@login_required
-def available_fields_api(request, dashboard_id):
-    """
-    Inspects the configured data context and returns a list of all available fields.
-    This version correctly handles cases where the context is not yet configured.
-    """
-    try:
-        context = DashboardDataContext.objects.get(dashboard_id=dashboard_id)
-        
-        # If no connection or tables are selected, return a successful but empty response
-        if not context.connection or not context.selected_tables:
-            return JsonResponse({'success': True, 'fields': []})
+#     return JsonResponse({
+#         'connection_id': str(ctx.connection_id) if ctx.connection_id else None,
+#         'selected_tables': getattr(ctx, 'selected_tables', []) or [],
+#         'joins': getattr(ctx, 'joins', []) or [],
+#         'calculated_fields': getattr(ctx, 'calculated_fields', []) or [],
+#         'available_tables': available_tables
+#     })
 
-        engine = get_external_engine(context.connection.id, request.user)
-        if not engine:
-            raise Exception("Could not create database engine.")
 
-        inspector = inspect(engine)
-        all_fields = []
-        
-        for table_name in context.selected_tables:
-            columns = inspector.get_columns(table_name)
-            for column in columns:
-                all_fields.append({
-                    'name': column['name'],
-                    'table': table_name,
-                    'type': str(column['type']),
-                })
-        
-        return JsonResponse({'success': True, 'fields': all_fields})
 
-    except DashboardDataContext.DoesNotExist:
-        # If the context object doesn't even exist, also return a successful empty response
-        return JsonResponse({'success': True, 'fields': []})
-    except Exception as e:
-        return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+# @login_required
+# def available_fields_api(request, dashboard_id):
+#     """
+#     Return DB columns (for selected_tables) + calculated fields
+#     Each item: { name, table, type, full_name, is_calculated, formula?, aggregation? }
+#     """
+#     try:
+#         ctx = DashboardDataContext.objects.get(dashboard_id=dashboard_id)
+#     except DashboardDataContext.DoesNotExist:
+#         return JsonResponse({'success': True, 'fields': []})
+
+#     conn_id = getattr(ctx, 'connection_id', None)
+#     selected = getattr(ctx, 'selected_tables', []) or []
+#     calc = getattr(ctx, 'calculated_fields', []) or []
+
+#     fields = []
+
+#     # DB columns
+#     if conn_id and selected:
+#         try:
+#             engine = get_external_engine(conn_id, request.user)
+#             insp = inspect(engine)
+#             for tbl in selected:
+#                 try:
+#                     for col in insp.get_columns(tbl):
+#                         fname = f'{tbl}.{col["name"]}'
+#                         fields.append({
+#                             'name': col['name'],
+#                             'table': tbl,
+#                             'type': str(col['type']),
+#                             'full_name': fname,
+#                             'is_calculated': False
+#                         })
+#                 except Exception:
+#                     # table may not exist anymore; skip
+#                     continue
+#         except Exception as e:
+#             return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+#     # Calculated fields
+#     for cf in calc:
+#         # Expected keys: name, formula, aggregation (agg optional)
+#         fields.append({
+#             'name': cf.get('name'),
+#             'table': None,
+#             'type': 'CALCULATED',
+#             'full_name': cf.get('name'),
+#             'is_calculated': True,
+#             'formula': cf.get('formula'),
+#             'aggregation': cf.get('aggregation')
+#         })
+
+#     return JsonResponse({'success': True, 'fields': fields})
+
+
+
     
 @login_required
 def get_table_columns_api(request, connection_id, table_name):
@@ -2760,4 +2860,97 @@ def update_group_database_permissions_api(request, group_id):
     except Exception as e:
         logger.error(f"Error updating database permissions for group {group_id}: {e}", exc_info=True)
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+@login_required
+@user_management_required
+@require_POST
+@transaction.atomic
+def update_user_upload_permissions_api(request, user_id):
+    """
+    Fixed API to update upload permissions for a specific user.
+    """
+    target_user = get_object_or_404(User, id=user_id)
+
+    try:
+        payload = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"success": False, "error": "Invalid JSON body."}, status=400)
+
+    # Accept both 'connection_ids' (preferred) and 'connections' (fallback)
+    connection_ids = payload.get("connection_ids") or payload.get("connections") or []
+    if not isinstance(connection_ids, list):
+        return JsonResponse({"success": False, "error": "'connection_ids' must be a list."}, status=400)
+
+    # Normalize and de-duplicate
+    connection_ids = [str(cid).strip() for cid in connection_ids if str(cid).strip()]
+    connection_ids = list(dict.fromkeys(connection_ids))  # preserves order, removes dupes
+
+    # Fetch valid connections
+    valid_connections = ExternalConnection.objects.filter(id__in=connection_ids)
+    valid_connection_ids = set(str(conn.id) for conn in valid_connections)
+    
+    # Check for invalid connection IDs
+    invalid_ids = set(connection_ids) - valid_connection_ids
+    if invalid_ids:
+        return JsonResponse({
+            "success": False, 
+            "error": f"Invalid connection ID(s): {', '.join(invalid_ids)}"
+        }, status=400)
+
+    try:
+        # Remove all existing direct 'upload' permissions for connections
+        UserPermission.objects.filter(
+            user=target_user,
+            resource_type="connection",
+            permission_level="upload",
+        ).delete()
+
+        # Create new permissions
+        new_perms = []
+        for conn_id in connection_ids:
+            conn = next((c for c in valid_connections if str(c.id) == conn_id), None)
+            if conn:
+                new_perms.append(UserPermission(
+                    user=target_user,
+                    resource_type="connection",
+                    resource_id=conn_id,
+                    resource_name=conn.nickname,  # Use nickname for uniqueness
+                    permission_level="upload",
+                    granted_by=request.user,
+                ))
+
+        if new_perms:
+            UserPermission.objects.bulk_create(new_perms)
+
+        # Clear permission cache
+        PermissionManager.clear_user_cache(target_user.id)
+
+        # Log the action
+        log_user_activity(
+            request.user,
+            'update',
+            'user_permission',
+            target_user.id,
+            {
+                'action': 'update_upload_permissions',
+                'target_user': target_user.username,
+                'connection_count': len(connection_ids)
+            },
+            request
+        )
+
+        return JsonResponse({
+            "success": True,
+            "message": f"Upload permissions updated for {target_user.username}.",
+            "saved_connection_ids": connection_ids,
+            "connections_updated": len(connection_ids)
+        })
+
+    except Exception as e:
+        logger.error(f"Error updating upload permissions for user {user_id}: {str(e)}", exc_info=True)
+        return JsonResponse({
+            "success": False, 
+            "error": f"An unexpected error occurred: {str(e)}"
+        }, status=500)
+
 

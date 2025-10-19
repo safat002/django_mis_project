@@ -873,7 +873,7 @@ document.addEventListener("DOMContentLoaded", () => {
         link.href = image.toDataURL("image/png");
         link.click();
       } catch (e) {
-        alert("Export requires html2canvas on the page.");
+        showError("Export requires html2canvas on the page.");
       }
     });
   }
@@ -881,7 +881,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (exportPdfBtn) {
     exportPdfBtn.addEventListener("click", async () => {
       if (!window.jspdf) {
-        alert("PDF export requires jsPDF on the page.");
+        showError("PDF export requires jsPDF on the page.");
         return;
       }
 
@@ -906,7 +906,7 @@ document.addEventListener("DOMContentLoaded", () => {
         pdf.save("data-model.pdf");
       } catch (error) {
         console.error("PDF export error:", error);
-        alert("PDF export failed: " + error.message);
+        showError("PDF export failed: " + error.message);
       }
     });
   }
@@ -927,7 +927,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (validateBtn) {
     validateBtn.addEventListener("click", async () => {
       const connectionId = connectionSelect.value;
-      if (!connectionId) return alert("Select a database connection first.");
+      if (!connectionId) {
+        showError("Select a database connection first.");
+        return;
+      }
       const payload = exportModel();
 
       try {
@@ -982,7 +985,7 @@ document.addEventListener("DOMContentLoaded", () => {
           new bootstrap.Modal(validationModal).show();
         }
       } catch (e) {
-        alert("Validation failed: " + e.message);
+        showError("Validation failed: " + e.message);
       }
     });
   }
@@ -1138,7 +1141,7 @@ document.addEventListener("DOMContentLoaded", () => {
       lastSchema = null;
       resetCanvas();
       updateSidebar(); // This will show the "Please select a connection" message
-      alert(`Error loading connection: ${err.message}`);
+      showError(`Error loading connection: ${err.message}`);
     }
   });
 
@@ -1146,7 +1149,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (testBtn) {
     testBtn.addEventListener("click", async () => {
       const connectionId = connectionSelect.value;
-      if (!connectionId) return alert("Select a connection first.");
+      if (!connectionId) {
+        showError("Select a connection first.");
+        return;
+      }
 
       try {
         const res = await fetch(`/data-model/api/test_connection/${connectionId}`);
@@ -1172,7 +1178,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (saveBtn) {
     saveBtn.addEventListener("click", async () => {
       const connectionId = connectionSelect.value;
-      if (!connectionId) return alert("Select a database connection first.");
+      if (!connectionId) {
+        showError("Select a database connection first.");
+        return;
+      }
       const payload = exportModel();
 
       try {
@@ -1183,12 +1192,12 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         const data = await res.json();
         if (data.success) {
-          alert("Model saved successfully!");
+          showSuccess("Model saved successfully!");
         } else {
-          alert("Save failed: " + (data.error || "Unknown error"));
+          showError("Save failed: " + (data.error || "Unknown error"));
         }
       } catch (e) {
-        alert("Save failed: " + e.message);
+        showError("Save failed: " + e.message);
       }
     });
   }
@@ -1226,7 +1235,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const popoverTemplate = document.getElementById("joinWizardTemplate");
     if (!popoverTemplate) {
       console.error("Join Wizard HTML template not found!");
-      alert("Error: The join wizard template is missing from the HTML page.");
+      showError("Error: The join wizard template is missing from the HTML page.");
       return;
     }
 
@@ -2104,3 +2113,4 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 });
+

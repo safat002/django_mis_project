@@ -48,7 +48,9 @@ class TransformationEngine:
         if not strategy or not column:
             return
         
-        if column not in self.df.columns:
+        # >>> CHANGE: only enforce "must exist" for strategies that need an existing column
+        needs_existing = strategy not in ['calculate', 'rename_column', 'duplicate_column']
+        if needs_existing and column not in self.df.columns:
             logger.warning(f"Column '{column}' not found in dataframe")
             return
         
@@ -275,14 +277,10 @@ class TransformationEngine:
         new_column = params.get('new_column', column)
         
         if formula:
-            # Replace column references with actual column access
             safe_formula = self._prepare_formula(formula)
             try:
-                # Use eval carefully with restricted globals
                 safe_globals = {
-                    '__builtins__': {},
-                    'np': np,
-                    'pd': pd,
+                    '__builtins__': {}, 'np': np, 'pd': pd,
                     'abs': abs, 'max': max, 'min': min,
                     'sum': sum, 'round': round
                 }
@@ -292,6 +290,7 @@ class TransformationEngine:
                 self.df[new_column] = result
             except Exception as e:
                 logger.error(f"Error evaluating formula '{formula}': {e}")
+                raise
     
     def _prepare_formula(self, formula):
         """Prepare formula for safe evaluation"""

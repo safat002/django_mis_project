@@ -540,11 +540,11 @@ async function generateReport(page = 1) {
     const reportConfig = AppState.reportConfig;
 
     if (!reportConfig.connection_id) {
-        alert("Please select a connection first.");
+        showError("Please select a connection first.");
         return;
     }
     if (reportConfig.columns.length === 0 && reportConfig.groups.length === 0) {
-        alert("Please add at least one column or group to your report.");
+        showError("Please add at least one column or group to your report.");
         return;
     }
 
@@ -903,7 +903,7 @@ window.loadReport = async function(reportId) {
         await generateReport();
 
     } catch (error) {
-        alert(`Error loading report: ${error.message}`);
+        showError(`Error loading report: ${error.message}`);
         // You might want to show this error inside the modal instead of an alert
         const modalBody = document.getElementById('loadReportModalBody');
         if (modalBody) {
@@ -1044,7 +1044,7 @@ function openSaveAsModal() {
 async function saveReport() {
     const reportName = document.getElementById('reportName').value.trim();
     if (!reportName) {
-        alert('Report Name is required.');
+        showError('Report Name is required.');
         return;
     }
     syncConfigAndState();
@@ -1069,10 +1069,10 @@ async function saveReport() {
         
         const saveModal = bootstrap.Modal.getInstance(document.getElementById('saveReportModal'));
         saveModal.hide();
-        alert('Report saved successfully!');
+        showSuccess('Report saved successfully!');
 
     } catch (error) {
-        alert(`Error saving report: ${error.message}`);
+        showError(`Error saving report: ${error.message}`);
     }
 }
 
@@ -1081,7 +1081,7 @@ async function saveReport() {
  */
 async function updateReport() {
     if (!AppState.currentReportId) {
-        alert("No report is currently loaded. Please use 'Save As' to create a new report.");
+        showError("No report is currently loaded. Please use 'Save As' to create a new report.");
         return;
     }
 
@@ -1104,10 +1104,10 @@ async function updateReport() {
         const result = await response.json();
         if (!result.success) throw new Error(result.error);
 
-        alert('Report updated successfully!');
+        showSuccess('Report updated successfully!');
 
     } catch (error) {
-        alert(`Error updating report: ${error.message}`);
+        showError(`Error updating report: ${error.message}`);
     }
 }
 
@@ -1163,7 +1163,7 @@ function saveCalculatedField() {
     const formula = document.getElementById('calcFieldFormula').value.trim();
 
     if (!name || !formula) {
-        alert("Field Name and Formula are both required.");
+        showError("Field Name and Formula are both required.");
         return;
     }
 
@@ -1405,7 +1405,7 @@ function addJoinPill() {
         .sort();
 
     if (fieldsInUse.length < 1) {
-        alert("Please add at least one column from a table before creating a join.");
+        showError("Please add at least one column from a table before creating a join.");
         return;
     }
 
@@ -1570,10 +1570,10 @@ async function saveShares() {
         });
         const result = await response.json();
         if (!result.success) throw new Error(result.error);
-        alert('Sharing settings saved!');
+        showSuccess('Sharing settings saved!');
         bootstrap.Modal.getInstance(document.getElementById('shareReportModal')).hide();
     } catch (error) {
-        alert(`Error saving shares: ${error.message}`);
+        showError(`Error saving shares: ${error.message}`);
     }
 }
 
@@ -1600,13 +1600,13 @@ window.openShareModal = async function(reportId, reportName) {
         renderShares();
         shareModal.show();
     } catch (error) {
-        alert(`Could not open sharing modal: ${error.message}`);
+        showError(`Could not open sharing modal: ${error.message}`);
     }
 }
 
 async function exportReport(format) {
     if (!AppState.reportData || !AppState.reportData.rows || AppState.reportData.rows.length === 0) {
-        alert("No data available to export. Please run a report first.");
+        showError("No data available to export. Please run a report first.");
         return;
     }
 
@@ -1616,7 +1616,7 @@ async function exportReport(format) {
     } else if (format === 'csv') {
         url = URLS.exportCsv;
     } else {
-        alert("Unsupported format");
+        showError("Unsupported format");
         return;
     }
 
@@ -1660,7 +1660,7 @@ async function exportReport(format) {
         a.remove();
 
     } catch (error) {
-        alert(`An error occurred during export: ${error.message}`);
+        showError(`An error occurred during export: ${error.message}`);
     }
 }
 
@@ -1676,7 +1676,7 @@ async function exportReport(format) {
         syncConfigAndState();
         const config = AppState.reportConfig;
         if (!config.connection_id || (!config.columns?.length && !config.groups?.length)) {
-            alert("Please select a connection and add at least one column or group before preparing data.");
+            showError("Please select a connection and add at least one column or group before preparing data.");
             return;
         }
         const dataPrepModal = new bootstrap.Modal(document.getElementById('dataPrepModal'));

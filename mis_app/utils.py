@@ -517,6 +517,127 @@ def get_external_engine(connection_id, user):
         return None
 
 
+
+
+def upgrade_or_default_config_v2(config: dict | None, title: str = "Untitled Dashboard") -> tuple[dict, bool]:
+    """Ensure a dashboard config conforms to the v2 multi-page schema."""
+    from datetime import datetime, timezone
+    import uuid
+
+    migrated = False
+
+    def _now_iso() -> str:
+        return datetime.now(timezone.utc).isoformat()
+
+    if not isinstance(config, dict):
+        now = _now_iso()
+        return ({
+            "title": title or "Untitled Dashboard",
+            "version": 2,
+            "pages": [{
+                "id": str(uuid.uuid4()),
+                "title": "Page 1",
+                "widgets": [],
+            }],
+            "theme": {"palette": "Tableau.Classic10"},
+            "createdAt": now,
+            "updatedAt": now,
+        }, True)
+
+    cfg = dict(config)
+
+    if not isinstance(cfg.get("title"), str) or not cfg["title"].strip():
+        cfg["title"] = title or "Untitled Dashboard"
+        migrated = True
+
+    if cfg.get("version") != 2:
+        cfg["version"] = 2
+        migrated = True
+
+    theme = cfg.get("theme") if isinstance(cfg.get("theme"), dict) else None
+    if theme is None:
+        cfg["theme"] = {"palette": "Tableau.Classic10"}
+        migrated = True
+    else:
+        if "palette" not in theme:
+            theme["palette"] = "Tableau.Classic10"
+            migrated = True
+
+    if not cfg.get("createdAt"):
+        cfg["createdAt"] = _now_iso()
+        migrated = True
+    if not cfg.get("updatedAt"):
+        cfg["updatedAt"] = _now_iso()
+        migrated = True
+
+    pages = cfg.get("pages") if isinstance(cfg.get("pages"), list) else None
+    if pages is None:
+        legacy_widgets = cfg.get("widgets") if isinstance(cfg.get("widgets"), list) else []
+        cfg["pages"] = [{
+            "id": str(uuid.uuid4()),
+            "title": "Page 1",
+            "widgets": legacy_widgets,
+        }]
+        if "widgets" in cfg:
+            del cfg["widgets"]
+        migrated = True
+        pages = cfg["pages"]
+
+    normalized_pages: list[dict] = []
+    for index, page in enumerate(pages):
+        if not isinstance(page, dict):
+            page = {}
+            migrated = True
+
+        page_id = page.get("id") if isinstance(page.get("id"), str) and page.get("id") else str(uuid.uuid4())
+        if page_id != page.get("id"):
+            migrated = True
+
+        title_value = page.get("title") if isinstance(page.get("title"), str) and page.get("title").strip() else f"Page {index + 1}"
+        if title_value != page.get("title"):
+            migrated = True
+
+        widgets = page.get("widgets") if isinstance(page.get("widgets"), list) else []
+        if widgets is not page.get("widgets"):
+            migrated = True
+
+        norm_widgets: list[dict] = []
+        for widget in widgets:
+            if not isinstance(widget, dict):
+                migrated = True
+                continue
+
+            widget_copy = dict(widget)
+            widget_changed = False
+
+            if not widget_copy.get("id"):
+                widget_copy["id"] = str(uuid.uuid4())
+                widget_changed = True
+
+            for key, default in (("w", 4), ("h", 3), ("x", 0), ("y", 0)):
+                if key not in widget_copy:
+                    widget_copy[key] = default
+                    widget_changed = True
+
+            if widget_changed:
+                migrated = True
+
+            norm_widgets.append(widget_copy)
+
+        if norm_widgets != widgets:
+            migrated = True
+
+        normalized_pages.append({
+            "id": page_id,
+            "title": title_value,
+            "widgets": norm_widgets,
+        })
+
+    if normalized_pages != pages:
+        cfg["pages"] = normalized_pages
+
+    return cfg, migrated
+
 # Validation patterns
 EMAIL_PATTERN = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 UUID_PATTERN = r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'

@@ -1,8 +1,7 @@
+# Implementation Plan: CSV Data Upload and Mapping
 
-# Implementation Plan: [FEATURE]
-
-**Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
-**Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
+**Branch**: `002-in-data-management` | **Date**: 2025-09-28 | **Spec**: `C:\Users\safat\OneDrive - Bitopi Group\Desktop\django_mis_project\specs\002-in-data-management\spec.md`
+**Input**: User description: "for a simple page which will be added with my existing project in which user will upload excel/csv file and it will add necessary data to the db as per db structure, \mis_app_db_project folder I have 2 files one is schema structure one is csv in csv report name consists the file name which will be uploaded to the app and system will autometically detect the db table and column and add data to it. it will show a view to the user which data is uploading where. also some tables like unit name, buyer name will not accept the duplicate data whereas it will convert the unitname as unit code from the existing table data and put it in the updated entries in the db. there will be a mapping correction option also where user can modify existing mapping."
 
 ## Execution Flow (/plan command scope)
 ```
@@ -31,29 +30,29 @@
 - Phase 3-4: Implementation execution (manual or via tools)
 
 ## Summary
-[Extract from feature spec: primary requirement + technical approach from research]
+A new page will be added to allow users to upload Excel/CSV files. The system will automatically detect the target database table and columns based on the file name and content, and then import the data. The UI will show a preview of the data mapping. The system will handle duplicate entries for certain tables (e.g., 'unit name', 'buyer name') by looking up existing values and using corresponding codes. A mapping correction feature will allow users to modify the automatically detected mappings.
 
 ## Technical Context
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]  
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]  
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]  
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]  
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
-**Project Type**: [single/web/mobile - determines source structure]  
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]  
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]  
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Language/Version**: Python 3.12, Django 4.2.7
+**Primary Dependencies**: djangorestframework, pandas, celery, psycopg2-binary
+**Storage**: PostgreSQL
+**Testing**: pytest
+**Target Platform**: Web Application
+**Project Type**: single
+**Performance Goals**: [NEEDS CLARIFICATION: What is the expected file size and frequency of uploads? What is the acceptable processing time for an uploaded file?]
+**Constraints**: [NEEDS CLARIFICATION: Are there any specific security considerations for file uploads?]
+**Scale/Scope**: [NEEDS CLARIFICATION: How many users are expected to use this feature concurrently?]
 
 ## Constitution Check
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+No violations of the constitution template were found.
 
 ## Project Structure
 
 ### Documentation (this feature)
 ```
-specs/[###-feature]/
+specs/002-in-data-management/
 ├── plan.md              # This file (/plan command output)
 ├── research.md          # Phase 0 output (/plan command)
 ├── data-model.md        # Phase 1 output (/plan command)
@@ -63,64 +62,34 @@ specs/[###-feature]/
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 ```
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
+mis_app/
+├── upload_handlers.py   # Logic for handling file uploads, parsing, and mapping
+├── forms.py             # Django form for file upload
+├── views.py             # Views for the upload page and mapping correction
+├── models.py            # Models to store upload history and mappings
+├── templates/
+│   └── mis_app/
+│       ├── upload_page.html
+│       └── mapping_correction.html
+└── urls.py              # URLs for the new pages
 
 tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
-├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+└── test_upload_handlers.py
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: The new feature will be added to the existing `mis_app` Django application. This keeps the code organized within the main application structure.
 
 ## Phase 0: Outline & Research
 1. **Extract unknowns from Technical Context** above:
-   - For each NEEDS CLARIFICATION → research task
-   - For each dependency → best practices task
-   - For each integration → patterns task
+   - Research task: Determine performance requirements for file uploads (size, frequency, processing time).
+   - Research task: Identify security best practices for file uploads in a Django application.
+   - Research task: Clarify the expected user load for this feature.
 
 2. **Generate and dispatch research agents**:
-   ```
-   For each unknown in Technical Context:
-     Task: "Research {unknown} for {feature context}"
-   For each technology choice:
-     Task: "Find best practices for {tech} in {domain}"
-   ```
+   - Task: "Research best practices for large file uploads in Django with Celery for background processing."
+   - Task: "Find robust libraries for fuzzy matching of column headers in Python/pandas."
+   - Task: "Investigate strategies for creating a user-friendly data mapping correction UI in Django."
 
 3. **Consolidate findings** in `research.md` using format:
    - Decision: [what was chosen]
@@ -133,26 +102,25 @@ directories captured above]
 *Prerequisites: research.md complete*
 
 1. **Extract entities from feature spec** → `data-model.md`:
-   - Entity name, fields, relationships
-   - Validation rules from requirements
-   - State transitions if applicable
+   - **FileUpload**: Tracks uploaded files (file name, path, status, user, timestamp).
+   - **DataMapping**: Stores the mapping configuration for each file upload (source column, destination table, destination column, transformation rules).
+   - **TransformationRule**: Defines rules for data conversion (e.g., lookup `unit.name` to get `unit.unit_code`).
 
-2. **Generate API contracts** from functional requirements:
-   - For each user action → endpoint
-   - Use standard REST/GraphQL patterns
-   - Output OpenAPI/GraphQL schema to `/contracts/`
+2. **Generate API contracts** from functional requirements → `/contracts/`:
+   - `POST /api/upload/`: Endpoint to upload a file. Returns a task ID for monitoring the import process.
+   - `GET /api/upload/{file_id}/mapping/`: Endpoint to retrieve the suggested data mapping for a file.
+   - `POST /api/upload/{file_id}/mapping/`: Endpoint to save the corrected data mapping.
+   - `POST /api/upload/{file_id}/process/`: Endpoint to start the data import process with the corrected mapping.
 
 3. **Generate contract tests** from contracts:
-   - One test file per endpoint
-   - Assert request/response schemas
-   - Tests must fail (no implementation yet)
+   - One test file per endpoint, asserting request/response schemas.
 
 4. **Extract test scenarios** from user stories:
-   - Each story → integration test scenario
-   - Quickstart test = story validation steps
+   - Test scenario for uploading a CSV and verifying the data is correctly imported.
+   - Test scenario for correcting a mapping and verifying the data is imported with the corrected mapping.
 
 5. **Update agent file incrementally** (O(1) operation):
-   - Run `.specify/scripts/powershell/update-agent-context.ps1 -AgentType gemini`
+   - Run `.specify/scripts/powershell/update-agent-context.ps1 -AgentType codex`
      **IMPORTANT**: Execute it exactly as specified above. Do not add or remove any arguments.
    - If exists: Add only NEW tech from current plan
    - Preserve manual additions between markers
@@ -169,12 +137,12 @@ directories captured above]
 - Load `.specify/templates/tasks-template.md` as base
 - Generate tasks from Phase 1 design docs (contracts, data model, quickstart)
 - Each contract → contract test task [P]
-- Each entity → model creation task [P] 
+- Each entity → model creation task [P]
 - Each user story → integration test task
 - Implementation tasks to make tests pass
 
 **Ordering Strategy**:
-- TDD order: Tests before implementation 
+- TDD order: Tests before implementation
 - Dependency order: Models before services before UI
 - Mark [P] for parallel execution (independent files)
 
@@ -185,8 +153,8 @@ directories captured above]
 ## Phase 3+: Future Implementation
 *These phases are beyond the scope of the /plan command*
 
-**Phase 3**: Task execution (/tasks command creates tasks.md)  
-**Phase 4**: Implementation (execute tasks.md following constitutional principles)  
+**Phase 3**: Task execution (/tasks command creates tasks.md)
+**Phase 4**: Implementation (execute tasks.md following constitutional principles)
 **Phase 5**: Validation (run tests, execute quickstart.md, performance validation)
 
 ## Complexity Tracking
@@ -194,8 +162,7 @@ directories captured above]
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+| N/A       | N/A        | N/A                                 |
 
 
 ## Progress Tracking
@@ -210,7 +177,7 @@ directories captured above]
 - [ ] Phase 5: Validation passed
 
 **Gate Status**:
-- [ ] Initial Constitution Check: PASS
+- [X] Initial Constitution Check: PASS
 - [ ] Post-Design Constitution Check: PASS
 - [ ] All NEEDS CLARIFICATION resolved
 - [ ] Complexity deviations documented

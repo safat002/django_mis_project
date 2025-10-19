@@ -5,8 +5,10 @@ Enhanced Django Models for MIS Application
 Complete user management, permissions, and multi-database support
 """
 
+import os
 import uuid
 import json
+from urllib.parse import quote_plus
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
@@ -14,6 +16,7 @@ from django.core.validators import EmailValidator, RegexValidator
 from django.core.exceptions import ValidationError
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.conf import settings
 
 
 class User(AbstractUser):
@@ -54,7 +57,7 @@ class User(AbstractUser):
     theme_preference = models.CharField(max_length=20, choices=THEME_CHOICES, default='corporate')
     user_timezone = models.CharField(max_length=50, default='UTC')
     language = models.CharField(max_length=10, default='en')
-    default_database = models.CharField(max_length=50, default='default', help_text='Default database connection')
+    default_database = models.ForeignKey('ExternalConnection', on_delete=models.SET_NULL, null=True, blank=True, help_text='Default database connection')
     
     # Pinned items (stored as JSON lists of UUIDs)
     pinned_dashboards = models.JSONField(default=list, blank=True)
@@ -129,6 +132,14 @@ class User(AbstractUser):
         """Check if user can delete rows from tables (Point 5.3)"""
         return self.is_superuser or self.user_type in ['Admin', 'Moderator']
     
+    def can_truncate_tables(self):
+        """Check if user can truncate entire tables (admin-only)."""
+        return self.is_superuser or self.user_type == 'Admin'
+
+    def can_drop_tables(self):
+        """Check if user can drop tables (admin-only)."""
+        return self.is_superuser or self.user_type == 'Admin'
+
     def can_view_data_model(self):
         """Check if user can view the data model designer (Point 7)"""
         # All authenticated users can view and arrange the data model
@@ -388,6 +399,69 @@ class ExternalConnection(models.Model):
     
     def __str__(self):
         return f"{self.nickname} ({self.db_type})"
+
+    def get_connection_config(self) -> dict:
+        """Return configuration details for establishing a connection."""
+        engine = (self.db_type or "").lower()
+        host = self.host or "localhost"
+        port = self.port
+        if not port:
+            if engine == "postgresql":
+                port = "5432"
+            elif engine == "mysql":
+                port = "3306"
+
+        return {
+            "engine": engine,
+            "host": host,
+            "port": str(port) if port else "",
+            "user": self.username or "",
+            "password": self.password or "",
+            "database": self.db_name or "",
+            "schema": self.schema or "",
+            "filepath": self.filepath or "",
+        }
+
+    def get_connection_uri(self) -> str:
+        """Build a SQLAlchemy-compatible connection URI."""
+        config = self.get_connection_config()
+        engine = config["engine"]
+
+        if engine == "sqlite":
+            db_path = config["filepath"] or config["database"]
+            if not db_path:
+                raise ValueError("SQLite connections require a filepath or database name.")
+
+            if not os.path.isabs(db_path):
+                db_path = os.path.join(settings.BASE_DIR, db_path)
+
+            return f"sqlite:///{db_path}"
+
+        if engine not in {"postgresql", "mysql"}:
+            raise ValueError(f"Unsupported database engine: {engine}")
+
+        user = quote_plus(config["user"]) if config["user"] else ""
+        password = quote_plus(config["password"]) if config["password"] else ""
+
+        auth = ""
+        if user:
+            auth = user
+            if password:
+                auth += f":{password}"
+            auth += "@"
+
+        host = config["host"] or "localhost"
+        port = f":{config['port']}" if config["port"] else ""
+
+        database = config["database"]
+        if not database:
+            raise ValueError("Database name is required for external connections.")
+
+        driver = "postgresql"
+        if engine == "mysql":
+            driver = "mysql+pymysql"
+
+        return f"{driver}://{auth}{host}{port}/{database}"
 
 
 class UploadedTable(models.Model):
@@ -803,6 +877,15 @@ class ConnectionJoin(models.Model):
         ('RIGHT', 'Right Join'),
         ('FULL', 'Full Outer Join'),
     ]
+
+    CARDINALITY_CHOICES = [
+        ('one-to-one', 'One-to-One (1:1)'),
+        ('one-to-many', 'One-to-Many (1:N)'),
+        ('many-to-one', 'Many-to-One (N:1)'),
+        ('many-to-many', 'Many-to-Many (N:M)'),
+    ]
+
+    cardinality = models.CharField(max_length=20, choices=CARDINALITY_CHOICES, default='one-to-many')
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     connection = models.ForeignKey(ExternalConnection, on_delete=models.CASCADE)
@@ -827,39 +910,176 @@ class ConnectionJoin(models.Model):
 
 
 class CanvasLayout(models.Model):
-    """Store canvas layouts for dashboard design"""
+    """Store canvas layouts for dashboard design (REPURPOSED FOR CONNECTION MODEL)"""
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    dashboard = models.OneToOneField(Dashboard, on_delete=models.CASCADE, related_name='canvas_layout')
     
-    layout_data = models.JSONField(default=dict)
+    # FIX: Change ForeignKey from Dashboard to ExternalConnection
+    connection = models.ForeignKey(ExternalConnection, on_delete=models.CASCADE, related_name='canvas_layouts')
     
+    # Add table name for which layout is being saved
+    table_name = models.CharField(max_length=255)
+    x_pos = models.IntegerField(default=0)
+    y_pos = models.IntegerField(default=0)
+    collapsed = models.BooleanField(default=False)
+
+    # layout_data = models.JSONField(default=dict) # DELETE this line if it exists
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
     class Meta:
         db_table = 'canvas_layouts'
+        # Add unique constraint to prevent duplicate layouts per connection/table
+        unique_together = ['connection', 'table_name'] 
     
     def __str__(self):
-        return f"Layout for {self.dashboard.title}"
+        return f"Layout for {self.table_name} on {self.connection.nickname}"
 
 
 class DashboardDataContext(models.Model):
-    """Store data context for dashboard widgets"""
-    
+    """
+    Stores the dashboard's data context:
+      - connection_id: UUID of the external connection used to query data
+      - selected_tables: list of table names chosen for this dashboard
+      - joins: list of join definitions between selected_tables
+    Backward compatible with legacy `context_data` JSON.
+    """
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    dashboard = models.OneToOneField(Dashboard, on_delete=models.CASCADE, related_name='data_context')
-    
-    context_data = models.JSONField(default=dict)
-    
+
+    # Keep existing relation
+    dashboard = models.OneToOneField(
+        'Dashboard',
+        on_delete=models.CASCADE,
+        related_name='data_context'
+    )
+
+    # NEW first-class fields (what your views/readers should use)
+    connection_id = models.UUIDField(
+        null=True, blank=True, db_index=True,
+        help_text="UUID of the external connection configured for this dashboard."
+    )
+    selected_tables = models.JSONField(
+        default=list, blank=True,
+        help_text="List of table names selected in the data context."
+    )
+    joins = models.JSONField(
+        default=list, blank=True,
+        help_text="List of join specifications among selected tables."
+    )
+    calculated_fields = models.JSONField(
+        default=list, blank=True,
+        help_text="List of calculated fields: [{'name', 'formula', 'aggregation'}]."
+    )
+
+    # Keep legacy context_data to avoid breaking older code; will be auto-synced
+    context_data = models.JSONField(
+        default=dict, blank=True,
+        help_text="(Legacy) Arbitrary JSON blob for the data context. "
+                  "Kept for backward compatibility; new code should use first-class fields."
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    
+
     class Meta:
         db_table = 'dashboard_data_contexts'
-    
+        indexes = [
+            models.Index(fields=['dashboard']),
+            models.Index(fields=['connection_id']),
+        ]
+        verbose_name = "Dashboard Data Context"
+        verbose_name_plural = "Dashboard Data Contexts"
+
     def __str__(self):
-        return f"Data context for {self.dashboard.title}"
+        title = getattr(self.dashboard, 'title', str(self.dashboard_id))
+        return f"Data context for {title}"
+
+    # -------------------------
+    # Backward-compat utilities
+    # -------------------------
+
+    def normalize_from_legacy(self, save_if_changed: bool = True) -> bool:
+        """
+        Populate first-class fields from legacy `context_data` if they are empty.
+        Returns True if any field was modified.
+        """
+        changed = False
+        blob = self.context_data or {}
+
+        # connection_id may be stored as str in legacy; try to coerce
+        if not self.connection_id:
+            cid = blob.get('connection_id') or blob.get('connection')  # 'connection' used sometimes in old code
+            if cid:
+                try:
+                    # Accept UUID string or actual UUID
+                    self.connection_id = uuid.UUID(str(cid))
+                except Exception:
+                    # If it's not a UUID, store nothing (views handle None safely)
+                    pass
+                else:
+                    changed = True
+
+        # selected_tables
+        if not self.selected_tables:
+            st = blob.get('selected_tables') or blob.get('tables') or []
+            if isinstance(st, list):
+                self.selected_tables = st
+                changed = True
+
+        # joins
+        if not self.joins:
+            j = blob.get('joins') or []
+            if isinstance(j, list):
+                self.joins = j
+                changed = True
+
+        # calculated_fields
+        if not self.calculated_fields:
+            cf = blob.get('calculated_fields') or []
+            if isinstance(cf, list):
+                self.calculated_fields = cf
+                changed = True
+
+        if changed and save_if_changed:
+            # Ensure updated_at advances if we changed the row
+            self.updated_at = timezone.now()
+            super().save(update_fields=['connection_id', 'selected_tables', 'joins', 'calculated_fields', 'updated_at'])
+
+        return changed
+
+    def to_public_dict(self) -> dict:
+        """
+        Canonical payload used by the API responses.
+        """
+        # Make sure fields are normalized before returning
+        self.normalize_from_legacy(save_if_changed=False)
+        return {
+            'connection_id': str(self.connection_id) if self.connection_id else None,
+            'selected_tables': self.selected_tables or [],
+            'joins': self.joins or [],
+            'calculated_fields': self.calculated_fields or [],
+        }
+
+    def save(self, *args, **kwargs):
+        """
+        Override save to keep `context_data` loosely in sync so very old code
+        (that still reads `context_data`) doesn’t break.
+        """
+        # Normalize first (pull from legacy if empty)
+        self.normalize_from_legacy(save_if_changed=False)
+
+        # Write back a minimal mirror for backward compatibility
+        blob = self.context_data or {}
+        # Only mirror simple primitives; avoid clobbering unrelated keys in legacy blob
+        blob.setdefault('connection_id', str(self.connection_id) if self.connection_id else None)
+        blob.setdefault('selected_tables', self.selected_tables or [])
+        blob.setdefault('joins', self.joins or [])
+        blob.setdefault('calculated_fields', self.calculated_fields or [])
+        self.context_data = blob
+
+        super().save(*args, **kwargs)
     
 class DashboardVersionHistory(models.Model):
     """

@@ -40,6 +40,26 @@ from .permissions import table_permission_required, connection_permission_requir
 
 logger = logging.getLogger(__name__)
 
+
+def _read_csv_with_fallback(path: str, low_memory: bool = False) -> pd.DataFrame:
+    """Read a CSV trying common encodings to avoid UnicodeDecodeError.
+    Tries utf-8, utf-8-sig, cp1252, and latin1 in order.
+    """
+    encodings = ["utf-8", "utf-8-sig", "cp1252", "latin1"]
+    last_err = None
+    for enc in encodings:
+        try:
+            return pd.read_csv(path, low_memory=low_memory, encoding=enc)
+        except UnicodeDecodeError as e:
+            last_err = e
+            continue
+        except Exception:
+            # If it's not an encoding error, let the caller handle it
+            raise
+    if last_err:
+        raise last_err
+    raise ValueError("Unable to read CSV with fallback encodings")
+
 def infer_sql_type(column_data: pd.Series) -> str:
     """
     Infers the most appropriate SQL data type for a given pandas Series.
@@ -290,14 +310,80 @@ def inspect_file(request):
 def get_columns_for_table(request, connection_id, table_name):
     """Gets detailed column information for a single table."""
     try:
-        
         engine = get_external_engine(connection_id, request.user) # FIXED
         if not engine:
             return JsonResponse({'success': False, 'error': 'Database connection failed.'}, status=500)
-        
+
         inspector = inspect(engine)
         columns = inspector.get_columns(table_name)
-        column_details = [{'name': col['name'], 'type': str(col['type'])} for col in columns]
+
+        # Build an auto-increment/identity map by engine
+        auto_flags = {}
+        dialect = engine.dialect.name
+        quote = engine.dialect.identifier_preparer.quote
+
+        # Try to honor schema for Postgres, and database for MySQL
+        table_schema = None
+        try:
+            ext_conn = ExternalConnection.objects.filter(id=connection_id).only('schema', 'db_name', 'db_type').first()
+            if ext_conn and ext_conn.db_type == 'postgresql':
+                table_schema = (ext_conn.schema or None)
+        except Exception:
+            table_schema = None
+
+        try:
+            with engine.connect() as conn:
+                if dialect == 'postgresql':
+                    params = {'t': table_name}
+                    schema_clause = ''
+                    if table_schema:
+                        schema_clause = ' AND table_schema = :s'
+                        params['s'] = table_schema
+                    sql = (
+                        "SELECT column_name, is_identity, column_default "
+                        "FROM information_schema.columns "
+                        "WHERE table_name = :t" + schema_clause
+                    )
+                    rows = conn.execute(text(sql), params).fetchall()
+                    for r in rows:
+                        colname = r[0]
+                        is_ident = (r[1] or '').upper() == 'YES'
+                        coldef = r[2] or ''
+                        is_seq_default = isinstance(coldef, str) and 'nextval(' in coldef
+                        auto_flags[colname] = bool(is_ident or is_seq_default)
+                elif dialect == 'mysql':
+                    # Use information_schema for portability
+                    db_name = getattr(ext_conn, 'db_name', None)
+                    params = {'t': table_name}
+                    where_db = ''
+                    if db_name:
+                        where_db = ' AND table_schema = :db'
+                        params['db'] = db_name
+                    sql = (
+                        "SELECT column_name, extra FROM information_schema.columns "
+                        "WHERE table_name = :t" + where_db
+                    )
+                    rows = conn.execute(text(sql), params).fetchall()
+                    for r in rows:
+                        colname = r[0]
+                        extra = (r[1] or '').lower()
+                        auto_flags[colname] = 'auto_increment' in extra
+                else:
+                    # sqlite and others: no auto-increment toggle supported in UI
+                    pass
+        except Exception:
+            # Best effort; leave auto_flags empty on errors
+            auto_flags = {}
+
+        column_details = [
+            {
+                'name': col['name'],
+                'type': str(col['type']),
+                'auto_increment': bool(auto_flags.get(col['name'], False)),
+                'nullable': bool(col.get('nullable', True)),
+            }
+            for col in columns
+        ]
         
         try:
             pk_constraint = inspector.get_pk_constraint(table_name)
@@ -342,32 +428,49 @@ def rename_table(request):
 def rename_column(request):
     """Rename a column."""
     try:
-                
+        # Parse payload
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         table_name = data.get('table_name')
         old_name = data.get('old_name')
         new_name = data.get('new_name')
-        
+
         # Add debug logging
         logger.info(f"Rename column request: {data}")
-        
+
         engine = get_external_engine(connection_id, request.user)
         if not engine:
             return JsonResponse({'success': False, 'message': 'Database connection failed.'}, status=500)
-        
-        # Validate column names
-        if not re.match(r'^[a-zA-Z_][a-zA-Z0-9_]*$', new_name):
+
+        # Validate inputs
+        if not table_name or not old_name or new_name is None:
+            return JsonResponse({'success': False, 'message': 'Missing required parameters.'}, status=400)
+
+        # If no change, return success (no-op)
+        if str(old_name) == str(new_name):
+            return JsonResponse({'success': True, 'message': 'Column name unchanged.'})
+
+        # Validate new column identifier (backend rule keeps UI-safe identifiers)
+        if not re.match(r'^[a-zA-Z_][a-zA-Z0-9_]*$', str(new_name)):
             return JsonResponse({'success': False, 'message': 'Invalid new column name.'}, status=400)
-        
+
         with engine.begin() as connection:
             q = get_quote_char(engine)
-            
+            inspector = inspect(engine)
+            # Get existing columns to guard against conflicts
+            existing_cols = [c['name'] for c in inspector.get_columns(table_name)]
+
+            if old_name not in existing_cols:
+                return JsonResponse({'success': False, 'message': f'Column {old_name} not found.'}, status=404)
+
+            # Prevent duplicate-column error: if target already exists, fail gracefully
+            if new_name in existing_cols:
+                return JsonResponse({'success': False, 'message': f"Column '{new_name}' already exists."}, status=409)
+
             if engine.dialect.name in ['postgresql', 'sqlite']:
                 query = text(f'ALTER TABLE {q}{table_name}{q} RENAME COLUMN {q}{old_name}{q} TO {q}{new_name}{q}')
             elif engine.dialect.name == 'mysql':
                 # For MySQL, we need to know the column type to use CHANGE COLUMN
-                inspector = inspect(engine)
                 cols = inspector.get_columns(table_name)
                 col_info = next((c for c in cols if c['name'] == old_name), None)
                 if not col_info:
@@ -378,7 +481,7 @@ def rename_column(request):
                 return JsonResponse({'success': False, 'message': f'Unsupported database type: {engine.dialect.name}'}, status=400)
             
             connection.execute(query)
-        
+
         return JsonResponse({'success': True, 'message': f'Column {old_name} renamed to {new_name}.'})
     except Exception as e:
         logger.error(f"Error renaming column: {str(e)}")
@@ -591,7 +694,8 @@ def preview_data(request):
         if temp_filename.lower().endswith('.csv'):
             df = pd.read_csv(temp_file_path, low_memory=False)
         else:
-            df = pd.read_excel(temp_file_path, sheet_name=sheet_name)
+            normalized_sheet = 0 if sheet_name in (None, '', 'null', 'undefined') else sheet_name
+            df = pd.read_excel(temp_file_path, sheet_name=normalized_sheet)
         
         inspector = inspect(engine)
         db_columns = [col['name'] for col in inspector.get_columns(table_name)]
@@ -643,7 +747,14 @@ def confirm_upload(request):
         if not os.path.exists(temp_filepath):
             return JsonResponse({'success': False, 'message': 'Temporary file not found.'}, status=404)
 
-        df = pd.read_csv(temp_filepath, low_memory=False)
+        # Load the source file (CSV with robust encoding fallback, or Excel with an optional sheet)
+        file_ext = os.path.splitext(temp_filename)[1].lower()
+        if file_ext == '.csv':
+            df = _read_csv_with_fallback(temp_filepath, low_memory=False)
+        else:
+            sheet_name = data.get('sheet_name')
+            normalized_sheet = 0 if sheet_name in (None, '', 'null', 'undefined') else sheet_name
+            df = pd.read_excel(temp_filepath, sheet_name=normalized_sheet)
 
         # Build rename map and validate
         rename_map = {
@@ -783,7 +894,7 @@ def create_table(request):
 def add_column(request):
     """Add a new column to an existing table."""
     try:
-                
+
         data = json.loads(request.body)
         connection_id = data.get('connection_id')
         
@@ -797,6 +908,10 @@ def add_column(request):
         table_name = data.get('table_name')
         column_name = data.get('column_name')
         column_type = data.get('column_type')
+        allow_null = data.get('allow_null')
+        if allow_null is None:
+            allow_null = True  # default: allow nulls
+        allow_null = bool(allow_null)
         
         # Add debug logging
         logger.info(f"Add column request: {data}")
@@ -809,7 +924,13 @@ def add_column(request):
         
         # Use the appropriate quote character for the database
         q = get_quote_char(engine)
-        sql_query = text(f'ALTER TABLE {q}{table_name}{q} ADD COLUMN {q}{column_name}{q} {column_type}')
+        null_clause = '' if allow_null else ' NOT NULL'
+
+        # SQLite limitation: Adding NOT NULL requires a DEFAULT value; surface a clear error
+        if engine.dialect.name == 'sqlite' and not allow_null:
+            return JsonResponse({'success': False, 'message': 'SQLite requires a DEFAULT when adding a NOT NULL column. Please allow NULL or add the column with a default via SQL.'}, status=400)
+
+        sql_query = text(f'ALTER TABLE {q}{table_name}{q} ADD COLUMN {q}{column_name}{q} {column_type}{null_clause}')
         
         with engine.begin() as connection:
             connection.execute(sql_query)
@@ -991,16 +1112,209 @@ def set_primary_key(request):
         columns = data.get('columns')
         
         with engine.begin() as connection:
-            try:
-                connection.execute(text(f'ALTER TABLE "{table_name}" DROP CONSTRAINT IF EXISTS "{table_name}_pkey"'))
-            except:
-                pass
-            if columns:
-                pk_columns = '", "'.join(columns)
-                connection.execute(text(f'ALTER TABLE "{table_name}" ADD PRIMARY KEY ("{pk_columns}")'))
+            dialect = engine.dialect.name
+            q = engine.dialect.identifier_preparer.quote
+            qtbl = q(table_name)
+            if dialect == 'postgresql':
+                try:
+                    connection.execute(text(f'ALTER TABLE {qtbl} DROP CONSTRAINT IF EXISTS {q(table_name + "_pkey")}'))
+                except Exception:
+                    pass
+                if columns:
+                    cols = ', '.join(q(c) for c in columns)
+                    connection.execute(text(f'ALTER TABLE {qtbl} ADD PRIMARY KEY ({cols})'))
+            elif dialect == 'mysql':
+                # Drop existing PK
+                try:
+                    connection.execute(text(f'ALTER TABLE {qtbl} DROP PRIMARY KEY'))
+                except Exception:
+                    pass
+                if columns:
+                    cols = ', '.join(q(c) for c in columns)
+                    connection.execute(text(f'ALTER TABLE {qtbl} ADD PRIMARY KEY ({cols})'))
+            elif dialect == 'sqlite':
+                # Not supported without table rebuild
+                return JsonResponse({'success': False, 'message': 'SQLite primary key changes are not supported via UI.'}, status=400)
+            else:
+                return JsonResponse({'success': False, 'message': f'Unsupported engine: {dialect}'}, status=400)
         
         return JsonResponse({'success': True, 'message': 'Primary key updated successfully.'})
     except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+@login_required
+@table_permission_required('table', permission_level='edit')
+def set_nullable(request):
+    """Set or drop NOT NULL constraint for a column."""
+    try:
+        data = json.loads(request.body)
+        connection_id = data.get('connection_id')
+        table_name = data.get('table_name')
+        column_name = data.get('column_name')
+        allow_null = data.get('allow_null')
+        if allow_null is None:
+            allow_null = True
+        allow_null = bool(allow_null)
+
+        if not (connection_id and table_name and column_name):
+            return JsonResponse({'success': False, 'message': 'Missing parameters'}, status=400)
+
+        engine = get_external_engine(connection_id, request.user)
+        if not engine:
+            return JsonResponse({'success': False, 'message': 'Database connection failed.'}, status=500)
+
+        dialect = engine.dialect.name
+        q = engine.dialect.identifier_preparer.quote
+        qtbl = q(table_name)
+        qcol = q(column_name)
+
+        # SQLite requires table rebuild; not supported here
+        if dialect == 'sqlite':
+            return JsonResponse({'success': False, 'message': 'SQLite nullability changes are not supported via UI.'}, status=400)
+
+        with engine.begin() as conn:
+            if not allow_null:
+                # Validate no NULL values exist
+                res = conn.execute(text(f'SELECT COUNT(*) FROM {qtbl} WHERE {qcol} IS NULL'))
+                count = res.scalar() or 0
+                if count:
+                    return JsonResponse({'success': False, 'message': f"Cannot set NOT NULL: {count} rows have NULL in '{column_name}'."}, status=400)
+
+            if dialect == 'postgresql':
+                if allow_null:
+                    conn.execute(text(f'ALTER TABLE {qtbl} ALTER COLUMN {qcol} DROP NOT NULL'))
+                else:
+                    conn.execute(text(f'ALTER TABLE {qtbl} ALTER COLUMN {qcol} SET NOT NULL'))
+            elif dialect == 'mysql':
+                # Need current type for MODIFY
+                inspector = inspect(engine)
+                cols = inspector.get_columns(table_name)
+                col_info = next((c for c in cols if c['name'] == column_name), None)
+                if not col_info:
+                    return JsonResponse({'success': False, 'message': f"Column '{column_name}' not found."}, status=404)
+                col_type = str(col_info['type'])
+                null_kw = 'NULL' if allow_null else 'NOT NULL'
+                conn.execute(text(f'ALTER TABLE {qtbl} MODIFY COLUMN {qcol} {col_type} {null_kw}'))
+            else:
+                return JsonResponse({'success': False, 'message': f'Unsupported engine: {dialect}'}, status=400)
+
+        return JsonResponse({'success': True, 'message': f"Column '{column_name}' nullability updated."})
+    except Exception as e:
+        return JsonResponse({'success': False, 'message': str(e)}, status=500)
+
+@login_required
+@table_permission_required('table', permission_level='edit')
+def set_auto_increment(request):
+    """Toggle auto-increment for a column when supported by the engine."""
+    try:
+        data = json.loads(request.body)
+        connection_id = data.get('connection_id')
+        table_name = data.get('table_name') or data.get('table')
+        column_name = data.get('column_name') or data.get('column')
+        enable = bool(data.get('enable'))
+
+        if not (connection_id and table_name and column_name):
+            return JsonResponse({'success': False, 'message': 'Missing parameters'}, status=400)
+
+        engine = get_external_engine(connection_id, request.user)
+        if not engine:
+            return JsonResponse({'success': False, 'message': 'Database not connected.'}, status=400)
+
+        dialect = engine.dialect.name
+        quote = engine.dialect.identifier_preparer.quote
+
+        with engine.begin() as conn:
+            qtbl = quote(table_name)
+            qcol = quote(column_name)
+
+            if dialect == 'postgresql':
+                # Detect current identity/default status to avoid invalid operations
+                # Try to honor explicit schema when available
+                try:
+                    ext_conn = ExternalConnection.objects.filter(id=connection_id).only('schema', 'db_type').first()
+                    table_schema = (ext_conn.schema or None) if ext_conn and ext_conn.db_type == 'postgresql' else None
+                except Exception:
+                    table_schema = None
+
+                params = {'t': table_name, 'c': column_name}
+                schema_filter = ''
+                if table_schema:
+                    schema_filter = ' AND table_schema = :s'
+                    params['s'] = table_schema
+
+                info_sql = (
+                    'SELECT is_identity, identity_generation, column_default '
+                    'FROM information_schema.columns '
+                    'WHERE table_name = :t AND column_name = :c' + schema_filter + ' '
+                    'ORDER BY ordinal_position LIMIT 1'
+                )
+                is_identity = None
+                col_default = None
+                try:
+                    row = conn.execute(text(info_sql), params).fetchone()
+                    if row:
+                        is_identity = (row[0] or '').upper() == 'YES'
+                        col_default = row[2]
+                except Exception:
+                    # If introspection fails, proceed cautiously
+                    is_identity = None
+                    col_default = None
+
+                if enable:
+                    # If already identity, treat as success
+                    if is_identity is True:
+                        pass  # already enabled
+                    else:
+                        # Prefer identity if supported; fall back to sequence default only when not identity
+                        try:
+                            with conn.begin_nested():
+                                conn.execute(text(f'ALTER TABLE {qtbl} ALTER COLUMN {qcol} ADD GENERATED BY DEFAULT AS IDENTITY'))
+                                is_identity = True
+                        except Exception:
+                            # Fallback only if column is not identity
+                            if is_identity:
+                                # Should not happen, but be safe
+                                pass
+                            else:
+                                seq = f"{table_name}_{column_name}_seq"
+                                qseq = quote(seq)
+                                conn.execute(text(f'CREATE SEQUENCE IF NOT EXISTS {qseq}'))
+                                conn.execute(text(f"ALTER TABLE {qtbl} ALTER COLUMN {qcol} SET DEFAULT nextval('{seq}')"))
+                                conn.execute(text(f'ALTER SEQUENCE {qseq} OWNED BY {qtbl}.{qcol}'))
+                else:
+                    # Disable: drop identity if present; otherwise drop sequence default if present
+                    try:
+                        if is_identity:
+                            conn.execute(text(f'ALTER TABLE {qtbl} ALTER COLUMN {qcol} DROP IDENTITY IF EXISTS'))
+                        # If default is a nextval(), drop default
+                        if col_default and isinstance(col_default, str) and 'nextval(' in col_default:
+                            conn.execute(text(f'ALTER TABLE {qtbl} ALTER COLUMN {qcol} DROP DEFAULT'))
+                    except Exception:
+                        # Last resort: attempt to drop default regardless
+                        try:
+                            conn.execute(text(f'ALTER TABLE {qtbl} ALTER COLUMN {qcol} DROP DEFAULT'))
+                        except Exception:
+                            pass
+            elif dialect == 'mysql':
+                # Need current type and nullability
+                insp = inspect(engine)
+                cols = insp.get_columns(table_name)
+                info = next((c for c in cols if c['name'] == column_name), None)
+                if not info:
+                    return JsonResponse({'success': False, 'message': 'Column not found'}, status=404)
+                coltype = str(info['type'])
+                notnull = 'NOT NULL'  # AUTO_INCREMENT requires NOT NULL
+                ai = 'AUTO_INCREMENT' if enable else ''
+                # MySQL quote uses backticks, but quote() will handle
+                conn.execute(text(f'ALTER TABLE {qtbl} MODIFY COLUMN {qcol} {coltype} {notnull} {ai}'.strip()))
+            elif dialect == 'sqlite':
+                return JsonResponse({'success': False, 'message': 'Auto-increment toggle is not supported for SQLite via UI.'}, status=400)
+            else:
+                return JsonResponse({'success': False, 'message': f'Unsupported engine: {dialect}'}, status=400)
+
+        return JsonResponse({'success': True, 'message': f'Auto-increment {"enabled" if enable else "disabled"} for {column_name}.'})
+    except Exception as e:
+        logger.error('set_auto_increment failed: %s', e, exc_info=True)
         return JsonResponse({'success': False, 'message': str(e)}, status=500)
 
 @login_required
@@ -1077,6 +1391,22 @@ def data_management_view(request):
             # include owned connections + group-permitted connections
             connections = get_accessible_connections(request.user)
         
+        # Work out the default connection for this user in the DM UI
+        user_default_id = getattr(request.user, 'default_database_id', None)
+        default_id = None
+        if user_default_id and any(str(c.id) == str(user_default_id) for c in connections):
+            default_id = user_default_id
+        else:
+            # Fallback to a connection explicitly marked as default, else first available
+            try:
+                default_conn = next((c for c in connections if getattr(c, 'is_default', False)), None)
+            except Exception:
+                default_conn = None
+            if default_conn is not None:
+                default_id = default_conn.id
+            elif connections.exists():
+                default_id = connections.first().id
+
         context = {
             'connections': connections,
             'user_can_upload': request.user.can_upload_data(),
@@ -1084,7 +1414,8 @@ def data_management_view(request):
             'user_can_delete_rows': request.user.can_delete_rows(),
             'user_can_truncate': request.user.can_truncate_tables(),
             'user_can_drop': request.user.can_drop_tables(),
-            'initial_connection_id': connections.first().id if connections.exists() else None
+            # Used by the frontend app to preselect the connection in the dropdown
+            'default_connection_id': default_id,
         }
         
         return render(request, 'data_management.html', context)
@@ -1420,9 +1751,10 @@ def preview_upload_for_matching(request):
             return JsonResponse({'success': False, 'message': 'Temporary file not found.'})
 
         if temp_filename.lower().endswith('.csv'):
-            df = pd.read_csv(temp_filepath, low_memory=False)
+            df = _read_csv_with_fallback(temp_filepath, low_memory=False)
         else:
-            df = pd.read_excel(temp_filepath, sheet_name=sheet_name)
+            normalized_sheet = 0 if sheet_name in (None, '', 'null', 'undefined') else sheet_name
+            df = pd.read_excel(temp_filepath, sheet_name=normalized_sheet)
 
         inspector = inspect(engine)
         db_columns = [col['name'] for col in inspector.get_columns(table_name)]

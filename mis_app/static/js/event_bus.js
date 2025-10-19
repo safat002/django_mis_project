@@ -1,18 +1,12 @@
-// In static/js/event_bus.js
-
-class EventBus {
-  constructor() {
-    this.events = {};
-  }
-  on(event, callback) {
-    if (!this.events[event]) this.events[event] = [];
-    this.events[event].push(callback);
-  }
-  emit(event, data) {
-    if (this.events[event]) {
-      this.events[event].forEach(callback => callback(data));
-    }
-  }
-}
-// Create a single, global instance
-const eventBus = new EventBus();
+// Global event bus for lightweight pub/sub across widgets
+(function (w) {
+	const evt = {};
+	w.eventBus = {
+		on(name, cb) {
+			(evt[name] = evt[name] || []).push(cb);
+		},
+		emit(name, payload) {
+			(evt[name] || []).forEach((cb) => cb(payload));
+		},
+	};
+})(window);

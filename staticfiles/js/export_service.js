@@ -8,7 +8,7 @@ class ExportService {
     async exportGridToPNG(filename = 'dashboard.png') {
         const gridElement = document.getElementById('dashboard-grid');
         if (!gridElement) {
-            alert('Error: Dashboard grid not found.');
+            showError('Error: Dashboard grid not found.');
             return;
         }
         try {
@@ -23,7 +23,7 @@ class ExportService {
             link.click();
         } catch (error) {
             console.error('Failed to export PNG:', error);
-            alert('An error occurred while exporting the image.');
+            showError('An error occurred while exporting the image.');
         }
     }
 
@@ -35,7 +35,7 @@ class ExportService {
     async exportWidgetToCSV(widgetId, filename = 'data.csv') {
         const widgetConfig = window.AppState.config.pages[0].widgets.find(w => w.id === widgetId);
         if (!widgetConfig) {
-            alert('Error: Widget configuration not found.');
+            showError('Error: Widget configuration not found.');
             return;
         }
 
@@ -51,7 +51,7 @@ class ExportService {
 
             const { labels, datasets } = result.data;
             if (!labels || !datasets || datasets.length === 0) {
-                alert('No data available to export for this widget.');
+                showError('No data available to export for this widget.');
                 return;
             }
 
@@ -72,7 +72,7 @@ class ExportService {
             document.body.removeChild(link);
         } catch (error) {
             console.error('Failed to export CSV:', error);
-            alert('An error occurred while exporting the data.');
+            showError('An error occurred while exporting the data.');
         }
     }
 }

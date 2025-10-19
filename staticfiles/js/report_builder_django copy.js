@@ -105,7 +105,12 @@ document.addEventListener("DOMContentLoaded", function () {
     // Helper functions
     const showToast = (message, isError = false) => {
         if (!toastBootstrap) {
-            alert(message);
+            const notifier = isError ? window.showError : window.showSuccess;
+            if (typeof notifier === 'function') {
+                notifier(message);
+            } else {
+                console.error('Notification:', message);
+            }
             return;
         }
         document.getElementById("toastTitle").textContent = isError ? "Error" : "Success";
@@ -1127,3 +1132,4 @@ document.addEventListener("DOMContentLoaded", function () {
     window.removeCalculatedField = removeCalculatedField;
     window.syncConfigAndState = syncConfigAndState;
 });
+

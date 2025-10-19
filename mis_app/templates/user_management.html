@@ -555,6 +555,11 @@
                             <td class="text-center">
                                 <div class="btn-group btn-group-sm" role="group">
                                     <button class="btn btn-outline-primary" onclick="editUser('{{ user.id }}')" title="Edit User"><i class="fas fa-edit"></i></button>
+                                    {% if user.user_type == 'Uploader' %}
+                                    <button class="btn btn-outline-success" onclick="openUploadPermissionsModal('{{ user.id }}', '{{ user.get_full_name }}')" title="Upload Permissions">
+                                        <i class="fas fa-upload"></i>
+                                    </button>
+                                    {% endif %}
                                     <button class="btn btn-outline-info" onclick="viewUserDetails('{{ user.id }}')" title="View Details"><i class="fas fa-eye"></i></button>
                                     <button class="btn btn-outline-warning" onclick="resetUserPassword('{{ user.id }}')" title="Reset Password"><i class="fas fa-key"></i></button>
                                     {% if can_delete_users and user.id != current_user_id %}
@@ -752,10 +757,14 @@
 {% include 'modals/edit_group_modal.html' %}
 {% include 'modals/import_users_modal.html' %}
 {% include 'modals/bulk_action_modal.html' %}
+{% include 'modals/uploader_permissions_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
 <script>
+
+    let currentUploaderId = null;
+
 document.addEventListener('DOMContentLoaded', function() {
     // --- FORM SUBMISSION HANDLERS ---
     // This section ensures that when you click "Save" or "Create" in a modal,
@@ -1687,6 +1696,44 @@ async function loadDatabasePermissions(groupId, groupPermissions) {
         console.error("Error loading DB permissions:", error);
         container.innerHTML = `<div class="alert alert-danger">Failed to load permissions.</div>`;
     }
+
+    // Somewhere near the top-level of user-management JS:
+    let dbPermSaveInFlight = false;
+
+    // Replace your current attach logic with this:
+    function attachDbPermSaveHandler() {
+    const btn = document.getElementById('dbPermSaveBtn');
+    if (!btn) return;
+
+    // Remove all previous listeners by replacing the node (safest).
+    const fresh = btn.cloneNode(true);
+    btn.parentNode.replaceChild(fresh, btn);
+
+    fresh.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (dbPermSaveInFlight) return;        // de-dupe
+        dbPermSaveInFlight = true;
+        fresh.disabled = true;
+        fresh.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...`;
+
+        try {
+        // <-- your existing saveDatabasePermissions() body here -->
+        await saveDatabasePermissions(); // keep your existing function if you have one
+        } catch (err) {
+        console.error('Save DB perms failed:', err);
+        // optional toast/error UI here
+        } finally {
+        dbPermSaveInFlight = false;
+        fresh.disabled = false;
+        fresh.innerHTML = `Save`;
+        }
+    });
+    }
+
+    // Call this exactly once each time you (re)render the DB permissions UI
+    // (You already log "4. UI rendered. Attempting to attach listeners...")
+    attachDbPermSaveHandler();
+
 }
 
 
@@ -1731,6 +1778,147 @@ async function saveDatabasePermissions(groupId) {
         saveBtn.disabled = false;
         saveBtn.innerHTML = `<i class="fas fa-save me-2"></i>Save Database Permissions`;
     }
+}
+
+async function openUploadPermissionsModal(userId, userName) {
+    currentUploaderId = userId;
+    const modalElement = document.getElementById('uploaderPermissionsModal');
+    const modal = new bootstrap.Modal(modalElement);
+    
+    document.getElementById('uploaderName').textContent = userName;
+    const listContainer = document.getElementById('uploaderConnectionList');
+    listContainer.innerHTML = `<div class="text-center p-3"><div class="spinner-border spinner-border-sm"></div></div>`;
+    
+    // Remove any existing event listeners and reattach
+    const saveBtn = document.getElementById('saveUploadPermissionsBtn');
+    const newSaveBtn = saveBtn.cloneNode(true);
+    saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
+    
+    // Attach the event listener properly
+    newSaveBtn.addEventListener('click', saveUploadPermissions);
+    
+    try {
+        const [connectionsRes, userRes] = await Promise.all([
+            fetch("{% url 'mis_app:api_connections' %}"),
+            fetch(`/api/users/${userId}/`)
+        ]);
+        
+        if (!connectionsRes.ok) throw new Error('Failed to fetch connections');
+        if (!userRes.ok) throw new Error('Failed to fetch user data');
+        
+        const connections = await connectionsRes.json();
+        const userData = await userRes.json();
+        
+        if (!userData.success) throw new Error(userData.error);
+
+        // Extract upload permissions - FIXED: Check for both resource_type and permission_level
+        const uploadPermissions = new Set();
+        if (userData.user.direct_permissions) {
+            userData.user.direct_permissions.forEach(p => {
+                 if (p.resource_type === 'connection' && p.permission_level === 'upload' && p.resource_id) {
+                    uploadPermissions.add(p.resource_id);
+                }
+            });
+        }
+
+        if (!connections || connections.length === 0) {
+            listContainer.innerHTML = '<p class="text-muted">No database connections found.</p>';
+            return;
+        }
+
+        listContainer.innerHTML = connections.map(conn => `
+            <div class="form-check mb-2">
+                <input class="form-check-input uploader-perm-check" type="checkbox" 
+                       value="${conn.id}" id="uploader-conn-${conn.id}"
+                       ${uploadPermissions.has(conn.id) ? 'checked' : ''}>
+                <label class="form-check-label" for="uploader-conn-${conn.id}">
+                    <i class="fas fa-database me-2 text-primary"></i>
+                    ${conn.nickname} (${conn.db_type})
+                </label>
+            </div>
+        `).join('');
+
+        modal.show();
+        
+    } catch (error) {
+        console.error('Error loading upload permissions:', error);
+        listContainer.innerHTML = `<div class="alert alert-danger">Error loading permissions: ${error.message}</div>`;
+    }
+}
+
+async function saveUploadPermissions() {
+    if (!currentUploaderId) {
+        showError('No user selected for permission update.');
+        return;
+    }
+    
+    const saveBtn = document.getElementById('saveUploadPermissionsBtn');
+    const originalText = saveBtn.innerHTML;
+    const statusDiv = document.getElementById('uploaderPermissionStatus') || createStatusDiv();
+    
+    // Get selected connection IDs
+    const checkedConnectionIds = Array.from(document.querySelectorAll('.uploader-perm-check:checked')).map(cb => cb.value);
+    
+    if (checkedConnectionIds.length === 0) {
+        if (!confirm('No connections selected. This will remove all upload permissions. Continue?')) {
+            return;
+        }
+    }
+
+    // Show loading state
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+    statusDiv.innerHTML = '<div class="alert alert-info">Saving permissions...</div>';
+
+    try {
+        const url = `{% url 'mis_app:api_update_user_upload_permissions' '00000000-0000-0000-0000-000000000000' %}`
+            .replace('00000000-0000-0000-0000-000000000000', currentUploaderId);
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json', 
+                'X-CSRFToken': getCsrfToken() 
+            },
+            body: JSON.stringify({ connection_ids: checkedConnectionIds })
+        });
+
+        const data = await response.json();
+        
+        if (!response.ok) {
+            throw new Error(data.error || `HTTP ${response.status}`);
+        }
+
+        if (data.success) {
+            statusDiv.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+            showSuccess('Upload permissions saved successfully!');
+            
+            // Close modal after success
+            setTimeout(() => {
+                const modal = bootstrap.Modal.getInstance(document.getElementById('uploaderPermissionsModal'));
+                modal.hide();
+            }, 1500);
+        } else {
+            throw new Error(data.error || 'Unknown error occurred');
+        }
+
+    } catch (error) {
+        console.error('Error saving upload permissions:', error);
+        statusDiv.innerHTML = `<div class="alert alert-danger">Failed to save: ${error.message}</div>`;
+        showError(`Failed to save upload permissions: ${error.message}`);
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalText;
+    }
+}
+
+// Helper function to create status div if it doesn't exist
+function createStatusDiv() {
+    const modalBody = document.querySelector('#uploaderPermissionsModal .modal-body');
+    const statusDiv = document.createElement('div');
+    statusDiv.id = 'uploaderPermissionStatus';
+    modalBody.appendChild(statusDiv);
+    return statusDiv;
 }
 
 function clearFormErrors(form) {

@@ -123,7 +123,7 @@
         const customValue = document.getElementById('fillCustomValue').value;
 
         if (method === 'custom' && !customValue) {
-            alert('Please enter a custom value.');
+            showError('Please enter a custom value.');
             return;
         }
 

@@ -118,7 +118,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid">
+<div class="container-fluid" data-default-connection-id="{{ default_connection_id|default_if_none:'' }}">
     <!-- Page Header -->
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
         <div>
@@ -340,11 +340,12 @@ console.log('Database management script loaded');
 let currentConnectionId = null;
 let connections = [];
 let allTables = [];
+let defaultConnectionId = null;
 
 // Wait for DOM to be fully loaded
 document.addEventListener('DOMContentLoaded', function() {
     console.log('DOM loaded, initializing database management page...');
-    
+    defaultConnectionId = document.querySelector('.container-fluid').dataset.defaultConnectionId;
     // Initialize event listeners
     initializeEventListeners();
     
@@ -465,42 +466,41 @@ function showAddNewForm() {
 
 // Load all connections from the server
 async function loadConnections() {
-    console.log('Loading connections...');
-    
-    try {
-        showAlert('Loading connections...', 'info', 2000);
-        
-        const response = await fetch('{% url "mis_app:api_connections" %}');
-        console.log('Response status:', response.status);
-        
-        if (!response.ok) {
-            throw new Error(`Server returned ${response.status}: ${response.statusText}`);
-        }
-        
-        connections = await response.json();
-        console.log('Loaded connections:', connections.length);
-        
-        renderConnectionsList(connections);
-        showAlert('Connections loaded successfully', 'success', 2000);
-        
-    } catch (error) {
-        console.error('Error loading connections:', error);
-        showAlert('Error loading connections: ' + error.message, 'danger');
-        
-        const listEl = document.getElementById('connectionsList');
-        if (listEl) {
-            listEl.innerHTML = `
-                <div class="empty-state">
-                    <i class="fas fa-exclamation-triangle text-danger"></i>
-                    <h6>Error Loading Connections</h6>
-                    <p class="text-muted">${error.message}</p>
-                    <button class="btn btn-primary btn-sm" onclick="loadConnections()">
-                        <i class="fas fa-sync-alt me-1"></i>Retry
-                    </button>
-                </div>
-            `;
-        }
+  console.log('Loading connections.');
+  try {
+    showAlert('Loading connections...', 'info', 2000);
+
+    const response = await fetch('{% url "mis_app:api_connections" %}');
+    console.log('Response status:', response.status);
+    if (!response.ok) throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+
+    let data = await response.json();
+
+    // Normalize to array: support either [ ... ] or { connections: [ ... ] }
+    const normalized = Array.isArray(data) ? data : (data && Array.isArray(data.connections) ? data.connections : []);
+    console.log('Loaded connections:', normalized.length);
+
+    connections = normalized;
+    renderConnectionsList(connections);
+    showAlert('Connections loaded successfully', 'success', 2000);
+
+  } catch (error) {
+    console.error('Error loading connections:', error);
+    showAlert('Error loading connections: ' + error.message, 'danger');
+
+    const listEl = document.getElementById('connectionsList');
+    if (listEl) {
+      listEl.innerHTML = `
+        <div class="empty-state">
+          <i class="fas fa-exclamation-triangle text-danger"></i>
+          <h6>Error Loading Connections</h6>
+          <p class="text-muted">${error.message}</p>
+          <button class="btn btn-primary btn-sm" onclick="loadConnections()">
+            <i class="fas fa-sync-alt me-1"></i>Retry
+          </button>
+        </div>`;
     }
+  }
 }
 
 // Render the connections list
@@ -542,6 +542,9 @@ function createConnectionCard(conn, index) {
     card.className = 'connection-card p-3 position-relative';
     card.dataset.id = conn.id;
     card.dataset.dbType = conn.db_type;
+    if (conn.id === defaultConnectionId) {
+        card.classList.add('active');
+    }
     
     const dbTypeIcons = {
         'postgresql': 'fas fa-elephant',
@@ -551,6 +554,8 @@ function createConnectionCard(conn, index) {
         'mssql': 'fab fa-microsoft'
     };
     
+    const isDefault = conn.id === defaultConnectionId;
+
     card.innerHTML = `
         <div class="d-flex align-items-center">
             <i class="${dbTypeIcons[conn.db_type] || 'fas fa-database'} connection-type-icon text-primary"></i>
@@ -563,8 +568,11 @@ function createConnectionCard(conn, index) {
                 <button class="btn btn-sm btn-outline-primary me-1" onclick="loadConnectionDetails('${conn.id}')" title="Edit">
                     <i class="fas fa-edit"></i>
                 </button>
-                <button class="btn btn-sm btn-outline-success" onclick="testConnection('${conn.id}')" title="Test">
+                <button class="btn btn-sm btn-outline-success me-1" onclick="testConnection('${conn.id}')" title="Test">
                     <i class="fas fa-heartbeat"></i>
+                </button>
+                <button class="btn btn-sm ${isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="setDefaultConnection('${conn.id}')" title="Set as default">
+                    <i class="fas fa-star"></i>
                 </button>
             </div>
         </div>
@@ -579,6 +587,29 @@ function createConnectionCard(conn, index) {
     });
     
     return card;
+}
+
+async function setDefaultConnection(connectionId) {
+    try {
+        const response = await fetch('{% url "mis_app:set_default_connection" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ connection_id: connectionId })
+        });
+        if (response.ok) {
+            defaultConnectionId = connectionId;
+            showAlert('Default connection updated successfully', 'success');
+            loadConnections();
+        } else {
+            const error = await response.json();
+            showAlert(`Failed to set default connection: ${error.error}`, 'danger');
+        }
+    } catch (error) {
+        showAlert(`Failed to set default connection: ${error.message}`, 'danger');
+    }
 }
 
 // Load connection details for editing

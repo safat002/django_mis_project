@@ -149,6 +149,8 @@ django-colorfield==0.10.1
 # Security enhancements (install django-security separately if needed)
 # django-security can be installed later if required and compatible.
 
+gunicorn==21.2.0
+
 # Commented out problematic or unused packages:
 # gunicorn==21.2.0       # Not for Windows dev
 # uwsgi==2.0.22          # Not for Windows dev

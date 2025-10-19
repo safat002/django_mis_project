@@ -14,7 +14,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from mis_app.permissions import PermissionManager
-from ..models import ExternalConnection, ConnectionJoin
+from ..models import ExternalConnection, ConnectionJoin, SavedReport, ReportShare
 from ..utils import get_external_engine
 from ..transformation_engine import TransformationEngine
 import logging
@@ -107,6 +107,10 @@ class ReportBuilderService:
 
             initial_table_names = sorted({f.split(".")[0] for f in all_fields})
 
+            # Identify subreport sources prefixed with report__<id>
+            subreport_tables = [t for t in initial_table_names if str(t).startswith('report__')]
+            base_tables = [t for t in initial_table_names if not str(t).startswith('report__')]
+
             # --- 4. GET SAVED JOINS FROM THE DATA MODEL ---
             connection_obj = get_object_or_404(ExternalConnection, id=connection_id)
             if not (connection_obj.owner_id == user.id or PermissionManager.user_can_access_connection(user, connection_obj)):
@@ -169,15 +173,45 @@ class ReportBuilderService:
             # --- 6. BUILD THE QUERY OBJECT WITH JOINS ---
             inspector = inspect(engine)
             # Gather all tables needed, including intermediate ones from the path
-            all_path_tables = set(initial_table_names)
+            all_path_tables = set(base_tables)
             for j in required_joins:
                 all_path_tables.add(j['left_table'])
                 all_path_tables.add(j['right_table'])
 
             tables_dict = {name: table(name, *[column(c['name']) for c in inspector.get_columns(name)]) for name in all_path_tables}
-            
-            from_obj = tables_dict[initial_table_names[0]]
-            processed_tables = {initial_table_names[0]}
+
+            # Build subreport queries and add as alias tables
+            for sr in subreport_tables:
+                try:
+                    sr_id = sr.split('__', 1)[1]
+                except Exception:
+                    return None, 0, f"Invalid subreport reference: {sr}"
+                saved = SavedReport.objects.filter(id=sr_id).first()
+                if not saved:
+                    return None, 0, f"Referenced report not found: {sr_id}"
+                # permissions: owner or shared with user
+                if saved.owner_id != getattr(user, 'id', None) and not ReportShare.objects.filter(report_id=saved.id, user_id=getattr(user, 'id', None)).exists():
+                    return None, 0, f"Access denied to report {saved.report_name}"
+                sub_cfg = dict(saved.report_config or {})
+                # Enforce same connection
+                if str(sub_cfg.get('connection_id')) != str(connection_id):
+                    return None, 0, f"Report '{saved.report_name}' uses a different connection."
+                # Build subquery
+                sub_q, _, err = self.build_advanced_report(sub_cfg, user, return_query_obj=True)
+                if err:
+                    return None, 0, err
+                sub_alias = sub_q.alias(sr)
+                tables_dict[sr] = sub_alias
+
+            # Determine starting from_obj: prefer first base table else first subreport
+            if base_tables:
+                from_obj = tables_dict[base_tables[0]]
+                processed_tables = {base_tables[0]}
+            elif subreport_tables:
+                from_obj = tables_dict[subreport_tables[0]]
+                processed_tables = {subreport_tables[0]}
+            else:
+                return None, 0, "No source tables selected."
 
             # Iteratively build the FROM clause using the found joins
             for join_data in required_joins:
@@ -202,6 +236,54 @@ class ReportBuilderService:
                         dynamic_condition,
                         isouter=(join_data['type'] == "LEFT")
                     )
+
+            # Apply manual joins from report_config if provided (supports subreports)
+            manual_joins = []
+            for mj in (report_config.get('joins') or []):
+                lc = (mj.get('left_col') or '')
+                rc = (mj.get('right_col') or '')
+                jtype = (mj.get('type') or 'INNER').upper()
+                if '.' not in lc or '.' not in rc: continue
+                lt, lc_name = lc.split('.', 1)
+                rt, rc_name = rc.split('.', 1)
+                manual_joins.append({
+                    'left_table': lt,
+                    'left_column': lc_name,
+                    'right_table': rt,
+                    'right_column': rc_name,
+                    'type': jtype
+                })
+
+            # Try to join remaining tables using manual joins first
+            all_joins_pool = list(required_joins) + manual_joins
+            made_progress = True
+            while made_progress:
+                made_progress = False
+                for join_data in list(all_joins_pool):
+                    l_table, r_table = join_data['left_table'], join_data['right_table']
+                    l_known, r_known = l_table in tables_dict, r_table in tables_dict
+                    if not (l_known and r_known):
+                        continue
+                    target_table_name = None
+                    if l_table in processed_tables and r_table not in processed_tables:
+                        target_table_name = r_table
+                    elif r_table in processed_tables and l_table not in processed_tables:
+                        target_table_name = l_table
+                    if target_table_name:
+                        processed_tables.add(target_table_name)
+                        left_tbl_obj = tables_dict[join_data['left_table']]
+                        right_tbl_obj = tables_dict[join_data['right_table']]
+                        try:
+                            dynamic_condition = left_tbl_obj.c[join_data['left_column']] == right_tbl_obj.c[join_data['right_column']]
+                        except Exception:
+                            return None, 0, f"Invalid join columns: {join_data}"
+                        from_obj = from_obj.join(
+                            tables_dict[target_table_name],
+                            dynamic_condition,
+                            isouter=(join_data['type'] == 'LEFT')
+                        )
+                        all_joins_pool.remove(join_data)
+                        made_progress = True
 
             # --- 7. Final Validation ---
             if not set(initial_table_names).issubset(processed_tables):
@@ -352,6 +434,9 @@ class ReportBuilderService:
                 print(f"Could not compile query for debugging: {e}")
             print("="*50)
             # --- END DEBUG ---
+
+            if return_query_obj:
+                return query, None, None
 
             # Pagination
             page = report_config.get("page", 1)

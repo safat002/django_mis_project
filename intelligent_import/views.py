@@ -1,4 +1,4 @@
-# intelligent_import/views.py
+﻿# intelligent_import/views.py
 """
 Django Views for Intelligent Import System
 Handles schema-driven import with dynamic table creation
@@ -16,6 +16,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.utils.text import get_valid_filename
@@ -23,11 +24,323 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET
 from django.views.decorators.cache import never_cache
-from .services.schema_analyzer import SchemaAnalyzer
+from sqlalchemy import create_engine, text
+from .services.master_data_service import plan_schema_changes, apply_schema_changes
+from .naming_policy import normalize_snake, table_name as np_table_name
+from django.db import IntegrityError
+from django.db import connection
+try:
+    from .services.schema_analyzer import SchemaAnalyzer  # same app folder
+except Exception:
+    SchemaAnalyzer = None
+
+def _is_manager(user):
+    return getattr(user, "user_type", None) in ("Admin", "Moderator") or user.is_staff or user.is_superuser
+
+@login_required
+@require_http_methods(["GET","POST"])
+def report_templates_api(request):
+    if request.method == "GET":
+        qs = ReportTemplate.objects.all().order_by("name")
+        data = [{"id": str(t.id), "name": t.name, "description": t.description or "", "is_active": bool(t.is_active)} for t in qs]
+        return JsonResponse({"success": True, "templates": data})
+    # POST
+    if not _is_manager(request.user):
+        return JsonResponse({"success": False, "error": "Forbidden"}, status=403)
+    try:
+        payload = json.loads(request.body or "{}")
+        name = (payload.get("name") or "").strip()
+        if not name:
+            return JsonResponse({"success": False, "error": "Name required"}, status=400)
+        t = ReportTemplate.objects.create(name=name, description=(payload.get("description") or "").strip(), is_active=True)
+        return JsonResponse({"success": True, "id": str(t.id), "name": t.name})
+    except IntegrityError:
+        return JsonResponse({"success": False, "error": "name_conflict"}, status=409)
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_http_methods(["PUT","DELETE"])
+def report_template_detail_api(request, template_id):
+    try:
+        t = ReportTemplate.objects.get(id=template_id)
+    except ReportTemplate.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Not found"}, status=404)
+    if not _is_manager(request.user):
+        return JsonResponse({"success": False, "error": "Forbidden"}, status=403)
+    if request.method == "DELETE":
+        t.delete()
+        return JsonResponse({"success": True})
+    # PUT
+    try:
+        payload = json.loads(request.body or "{}")
+        if "name" in payload:
+            t.name = (payload["name"] or "").strip()
+        if "description" in payload:
+            t.description = payload["description"] or ""
+        if "is_active" in payload:
+            t.is_active = bool(payload["is_active"])
+        t.save()
+        return JsonResponse({"success": True})
+    except IntegrityError:
+        return JsonResponse({"success": False, "error": "name_conflict"}, status=409)
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_http_methods(["GET","PUT"])
+def report_template_fields_api(request, template_id):
+    try:
+        t = ReportTemplate.objects.get(id=template_id)
+    except ReportTemplate.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Not found"}, status=404)
+
+    if request.method == "GET":
+        return JsonResponse({"success": True, "fields": t.fields or []})
+
+    # PUT
+    if not _is_manager(request.user):
+        return JsonResponse({"success": False, "error": "Forbidden"}, status=403)
+    try:
+        payload = json.loads(request.body or "{}")
+        fields = payload.get("fields")
+        if not isinstance(fields, list):
+            return JsonResponse({"success": False, "error": "fields must be a list"}, status=400)
+        # normalize to snake? we keep original header text here; mapping will set actual db column names.
+        t.fields = [str(x).strip() for x in fields if str(x).strip()]
+        t.save()
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_http_methods(["GET","PUT"])
+def report_template_mapping_api(request, template_id):
+    try:
+        t = ReportTemplate.objects.get(id=template_id)
+    except ReportTemplate.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Not found"}, status=404)
+
+    if request.method == "GET":
+        return JsonResponse({
+            "success": True,
+            "mapping": t.mapping or {},
+            "schema_proposals": t.schema_proposals or []
+        })
+
+    # PUT (save mapping + stage schema proposals)
+    if not _is_manager(request.user):
+        return JsonResponse({"success": False, "error": "Forbidden"}, status=403)
+    try:
+        payload = json.loads(request.body or "{}")
+        mapping = payload.get("mapping") or {}
+        proposals = []
+
+        # Build proposals from "New Table..." / "New Column..." choices
+        table_client_ids = {}  # map client temp id -> final (resolved by planner)
+        for hdr, m in mapping.items():
+            if m.get("create_table"):
+                # { "role": "fact|ref", "label": "User input", "client_id": "guid-for-client" }
+                role = m["create_table"].get("role") or "fact"
+                label = m["create_table"].get("label") or hdr
+                client_id = m["create_table"].get("client_id") or f"t_{hdr}"
+                proposals.append({"action": "create_table", "role": role, "label": label, "client_id": client_id})
+                table_client_ids[client_id] = None  # will be filled post-plan
+
+        for hdr, m in mapping.items():
+            if m.get("create_column"):
+                # { "table": "... or None if table_client_id used", "table_client_id": "...", "label": "...", "type": "TEXT|..." }
+                proposals.append({
+                    "action": "add_column",
+                    "table": m["create_column"].get("table"),
+                    "table_client_id": m["create_column"].get("table_client_id"),
+                    "label": m["create_column"].get("label") or hdr,
+                    "type": (m["create_column"].get("type") or "TEXT").upper()
+                })
+
+        t.mapping = mapping
+        t.schema_proposals = proposals
+        t.version += 1
+        t.save()
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_http_methods(["POST"])
+def report_template_approve_schema_api(request, template_id):
+    if not _is_manager(request.user):
+        return JsonResponse({"success": False, "error": "Forbidden"}, status=403)
+    try:
+        t = ReportTemplate.objects.get(id=template_id)
+    except ReportTemplate.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Not found"}, status=404)
+
+    proposals = t.schema_proposals or []
+    plan = plan_schema_changes(proposals)
+    try:
+        apply_schema_changes(plan)  # transactional
+    except Exception as e:
+        return JsonResponse({"success": False, "error": f"DDL failed: {e}"}, status=400)
+
+    # clear proposals after success
+    t.schema_proposals = []
+    t.save()
+    return JsonResponse({"success": True, "summary": plan.get("summary", []), "name_map": plan.get("name_map", {})})
+
+@login_required
+@require_POST
+def save_duplicate_decisions(request, session_id):
+    """Persist per-row duplicate decisions into the session.analysis_summary.
+    Expects JSON: { "action_by_row": {"<index>": "approve|skip", ...} }
+    """
+    try:
+        session = ImportSession.objects.get(id=session_id, user=request.user)
+    except ImportSession.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Session not found"}, status=404)
+    try:
+        payload = json.loads(request.body or "{}")
+        decisions = payload.get("action_by_row") or {}
+        if not isinstance(decisions, dict):
+            return JsonResponse({"success": False, "error": "action_by_row must be an object"}, status=400)
+        analysis = session.analysis_summary or {}
+        dup = analysis.get("duplicate_decisions") or {}
+        dup["action_by_row"] = decisions
+        analysis["duplicate_decisions"] = dup
+        session.analysis_summary = analysis
+        session.save(update_fields=["analysis_summary", "updated_at"])
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_GET
+def final_review_summary(request, session_id):
+    """Return a summary of the final review for a session (counts by operation)."""
+    try:
+        session = ImportSession.objects.get(id=session_id, user=request.user)
+    except ImportSession.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Session not found"}, status=404)
+    counts = (
+        DataLineage.objects.filter(import_session=session)
+        .values("operation")
+        .annotate(count=Count("id"))
+    )
+    summary = {row["operation"]: row["count"] for row in counts}
+    return JsonResponse({
+        "success": True,
+        "status": session.status,
+        "imported_record_count": session.imported_record_count,
+        "progress": session.import_progress,
+        "operations": summary,
+    })
+
+@login_required
+@require_POST
+def request_approval(request, session_id):
+    """Mark a session as pending final approval with optional comments."""
+    try:
+        session = ImportSession.objects.get(id=session_id, user=request.user)
+    except ImportSession.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Session not found"}, status=404)
+    try:
+        payload = json.loads(request.body or "{}")
+        comments = payload.get("comments", "")
+        session.status = "pending_approval"
+        session.approval_comments = comments
+        session.save(update_fields=["status", "approval_comments", "updated_at"])
+        # Notify admins (excluding uploader) that approval is requested
+        link = f"/import/session/{session.id}/"
+        _notify_admins(
+            title="Import awaiting approval",
+            message=f"{request.user.username} requested approval for '{session.original_filename}'.",
+            level='info',
+            link=link,
+            exclude_user=request.user,
+            session=session,
+        )
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_POST
+def reopen_mapping(request, session_id):
+    """Reopen mapping phase for a session."""
+    try:
+        session = ImportSession.objects.get(id=session_id, user=request.user)
+    except ImportSession.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Session not found"}, status=404)
+    session.status = "mapping_defined"
+    session.save(update_fields=["status", "updated_at"])
+    return JsonResponse({"success": True})
+
+@login_required
+@require_GET
+def unread_notifications_api(request):
+    """Return the current user's unread notifications (latest 20)."""
+    try:
+        limit = int(request.GET.get('limit', '20'))
+    except Exception:
+        limit = 20
+    limit = max(1, min(limit, 50))
+    qs = Notification.objects.filter(user=request.user, is_read=False).order_by('-created_at')[:limit]
+    items = [
+        {
+            'id': str(n.id),
+            'level': n.level,
+            'title': n.title,
+            'message': n.message,
+            'link_url': n.link_url,
+            'created_at': n.created_at.isoformat(),
+        }
+        for n in qs
+    ]
+    return JsonResponse({"success": True, "notifications": items})
+
+@login_required
+@require_POST
+def mark_notifications_read_api(request):
+    """Mark notifications as read. Accepts { ids: [..] } or marks all unread."""
+    try:
+        payload = json.loads(request.body or '{}')
+    except Exception:
+        payload = {}
+    ids = payload.get('ids')
+    now = timezone.now()
+    if isinstance(ids, list) and ids:
+        Notification.objects.filter(user=request.user, id__in=ids).update(is_read=True, read_at=now)
+    else:
+        Notification.objects.filter(user=request.user, is_read=False).update(is_read=True, read_at=now)
+    return JsonResponse({"success": True})
+
+@login_required
+@require_POST
+def modify_schema_plan_api(request):
+    """Plan DDL changes from proposals: delegates to master_data_service.plan_schema_changes."""
+    try:
+        payload = json.loads(request.body or "{}")
+        proposals = payload.get("proposals") or []
+        plan = plan_schema_changes(proposals)
+        return JsonResponse({"success": True, "plan": plan})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_POST
+def modify_schema_apply_api(request):
+    """Apply DDL changes from a plan: delegates to master_data_service.apply_schema_changes."""
+    try:
+        payload = json.loads(request.body or "{}")
+        plan = payload.get("plan") or {}
+        apply_schema_changes(plan)
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
 
 from .models import (
     ReportTemplate, ImportSession, ReportTemplateHeader, SystemConfiguration,
-    ImportAuditLog, DataLineage, MasterDataCandidate
+    ImportAuditLog, DataLineage, MasterDataCandidate, Notification
 )
 from mis_app.models import User, ExternalConnection
 from mis_app.permissions import PermissionManager
@@ -37,6 +350,88 @@ from .services.data_processing import (
     get_table_schema_from_db,
 )
 from collections import Counter
+
+AUTO_UNIQUE_KEYS = {"id", "code", "number", "no", "ref", "uid", "guid"}
+
+# --- Notification helpers ---
+def _notify_user(user, title: str, message: str, level: str = 'info', link: str = '', session=None):
+    try:
+        Notification.objects.create(
+            user=user,
+            title=title[:200],
+            message=message,
+            level=level,
+            link_url=link or '',
+            import_session=session,
+        )
+    except Exception:
+        logger.warning("Failed to create notification", exc_info=True)
+
+def _notify_admins(title: str, message: str, level: str = 'info', link: str = '', exclude_user=None, session=None):
+    try:
+        admins = list(User.objects.filter(is_superuser=True)) + list(User.objects.filter(user_type__in=['Admin', 'Moderator']))
+        seen = set()
+        for u in admins:
+            if exclude_user and u.id == exclude_user.id:
+                continue
+            if u.id in seen:
+                continue
+            seen.add(u.id)
+            _notify_user(u, title, message, level, link, session)
+    except Exception:
+        logger.warning("Failed to notify admins", exc_info=True)
+
+def _estimate_dup_ratio(df, cols):
+    if not cols: return 0.0
+    if any(c not in df.columns for c in cols): return 0.0
+    tuples = list(map(tuple, df[cols].astype(str).fillna("").values.tolist()))
+    n = len(tuples)
+    if n == 0: return 0.0
+    seen = Counter(tuples)
+    dups = sum(v - 1 for v in seen.values() if v > 1)
+    return dups / max(1, n)
+
+def _infer_key(df):
+    cols_lower = [c.lower() for c in df.columns]
+    # prefer single strong identifier
+    for c in cols_lower:
+      if any(k in c for k in AUTO_UNIQUE_KEYS):
+        return [df.columns[cols_lower.index(c)]]
+    # try 2-col composite with likely identifiers
+    candidates = [df.columns[i] for i,c in enumerate(cols_lower) if any(k in c for k in AUTO_UNIQUE_KEYS)]
+    if len(candidates) >= 2:
+        return candidates[:2]
+    return []
+
+def choose_import_strategy(df_sample, target_table_exists, target_table_rows, mapping, explicit=None):
+    """
+    Returns one of: 'append' | 'replace' | 'upsert'
+    """
+    if explicit in {"append", "replace", "upsert"}:
+        return explicit
+
+    if not target_table_exists:
+        return "append"
+
+    if target_table_rows == 0:
+        return "append"
+
+    key = _infer_key(df_sample)
+    dup_ratio = _estimate_dup_ratio(df_sample, key) if key else 0.0
+
+    # If we have a plausible key and many duplicates in incoming data,
+    # we likely want to upsert to avoid blowing away historical rows.
+    if key and dup_ratio >= 0.15:
+        return "upsert"
+
+    # If we don’t have a key and columns look identical to target table,
+    # large incoming vs small existing may favor replace; keep conservative:
+    if len(df_sample) > 0 and target_table_rows > 0 and (len(df_sample) * 3) < target_table_rows:
+        # small patch loads → append
+        return "append"
+
+    # default fallback
+    return "append"
 
 def _infer_target_table(template):
     """Pick a target table for a template:
@@ -480,6 +875,7 @@ def define_column_mapping(request):
         session_id = data.get('session_id')
         column_mapping = data.get('column_mapping', {})
         user_comments = data.get('comments', '')
+        import_mode = data.get('import_mode', 'auto')
         
         session = get_object_or_404(ImportSession, id=session_id)
 
@@ -491,6 +887,7 @@ def define_column_mapping(request):
         
         session.column_mapping = column_mapping
         session.user_comments = user_comments
+        session.import_mode = import_mode
         session.status = 'mapping_defined'
         session.save()
         
@@ -684,6 +1081,7 @@ def approve_and_import(request):
         data = json.loads(request.body)
         session_id = data.get('session_id')
         final_comments = data.get('comments', '')
+        import_mode = data.get('import_mode', 'auto')
         
         session = get_object_or_404(ImportSession, id=session_id)
         
@@ -704,22 +1102,61 @@ def approve_and_import(request):
         session.approved_by = request.user
         session.approved_at = timezone.now()
         session.approval_comments = final_comments
+        session.import_mode = import_mode
         session.status = 'importing_data'
         session.started_at = timezone.now()
         session.save()
         
+        # Get a sample of the dataframe to choose import strategy
+        temp_path = os.path.join(settings.MEDIA_ROOT, 'intelligent_import_temp', session.temp_filename)
+        payload, df, context = process_and_validate_data(
+            session, temp_path, session.column_mapping, return_dataframe=True
+        )
+        df_sample = df.head(200)
+
+        # Detect if target table exists + rowcount
+        engine = create_engine(session.connection.get_connection_uri())
+        target_table_name = session.report_template.target_table
+        with engine.connect() as conn:
+            target_exists = engine.dialect.has_table(conn, target_table_name)
+            target_rows = 0
+            if target_exists:
+                try:
+                    target_rows = conn.execute(text(f'SELECT COUNT(*) FROM "{target_table_name}"' )).scalar() or 0
+                except Exception:
+                    target_rows = 0
+
+        effective_mode = choose_import_strategy(df_sample, target_exists, target_rows, session.column_mapping, None if import_mode=="auto" else import_mode)
+
         # Execute data import
         try:
-            import_results = execute_data_import(session)
+            import_results = execute_data_import(session, effective_mode=effective_mode)
             
             if import_results['success']:
                 session.status = 'completed'
                 session.completed_at = timezone.now()
                 session.imported_record_count = import_results['imported_count']
                 session.add_system_note(f"Import completed successfully. {import_results['imported_count']} records imported")
+                # Notify uploader of success
+                _notify_user(
+                    session.user,
+                    title="Import completed",
+                    message=f"{session.original_filename}: {import_results['imported_count']} records imported.",
+                    level='success',
+                    link=f"/import/session/{session.id}/",
+                    session=session,
+                )
             else:
                 session.status = 'failed'
                 session.add_system_note(f"Import failed: {import_results.get('error', 'Unknown error')}")
+                _notify_user(
+                    session.user,
+                    title="Import failed",
+                    message=f"{session.original_filename}: {import_results.get('error', 'Unknown error')}",
+                    level='error',
+                    link=f"/import/session/{session.id}/",
+                    session=session,
+                )
             
             session.save()
             
@@ -740,6 +1177,14 @@ def approve_and_import(request):
             session.status = 'failed'
             session.add_system_note(f"Import execution failed: {str(e)}", 'error')
             session.save()
+            _notify_user(
+                session.user,
+                title="Import failed",
+                message=f"{session.original_filename}: {str(e)}",
+                level='error',
+                link=f"/import/session/{session.id}/",
+                session=session,
+            )
             raise
         
     except Exception as e:
@@ -1492,106 +1937,282 @@ def _score(header, table, column):
 @require_http_methods(["POST"])
 def suggest_mapping_api(request):
     """
-    Input:  { "headers": ["Unit","Buyer Name", ...], "session_id": "<optional>" }
-    Output: { "suggestions": { "Unit": [ {table, column, score, create?, fk_to?}, ... ] } }
+    Suggests column-to-schema mappings based on headers and optional session context.
+
+    Input:  { "headers": ["Unit", "Buyer Name", ...], "session_id": "<optional>" }
+    Output: { "success": true, "suggestions": { "Unit": [ {table, column, score, create?, fk_to?}, ... ] } }
     """
-    payload = json.loads(request.body or "{}")
-    headers = payload.get("headers") or []
-    session_id = payload.get("session_id")
-    out = {h: [] for h in headers}
+    try:
+        payload = json.loads(request.body or "{}")
+        headers = payload.get("headers") or []
+        session_id = payload.get("session_id")
 
-    # Try to use analyzer on the current session’s file so we can reference real DB columns
-    analyzer = None
-    if session_id:
-        session = ImportSession.objects.filter(id=session_id, user=request.user).first()
-        if session and session.temp_filename:
-            from django.conf import settings
-            temp_path = os.path.join(settings.MEDIA_ROOT, 'intelligent_import_temp', session.temp_filename)
-            templates = list(ReportTemplate.objects.filter(is_active=True))
-            analyzer = SchemaAnalyzer(session.connection, existing_templates=templates)
-            try:
-                analysis = analyzer.analyze_file_structure(temp_path)
-            except Exception as e:
-                logger.exception("upload-analyze failed")
-                return JsonResponse({"success": False, "error": f"{e.__class__.__name__}: {e}"}, status=500)
+        if not headers or not isinstance(headers, list):
+            return JsonResponse({"success": False, "error": "headers must be a non-empty list"}, status=400)
 
+        suggestions = {h: [] for h in headers}
+        analyzer = None
 
-            norm = analysis.get("normalized_proposal") or {}
-            target_cols = (analysis.get("target_columns") or {}).keys()
-            fk_map = norm.get("fk_map") or {}
+        # Try analyzer with session context
+        if session_id:
+            session = ImportSession.objects.filter(id=session_id, user=request.user).first()
+            if session and session.temp_filename:
+                try:
+                    temp_path = os.path.join(settings.MEDIA_ROOT, 'intelligent_import_temp', session.temp_filename)
+                    templates = list(ReportTemplate.objects.filter(is_active=True))
+                    analyzer = SchemaAnalyzer(session.connection, existing_templates=templates)
+                    analysis = analyzer.analyze_file_structure(temp_path)
 
-            # Build suggestions list per header: prefer exact/close matches, then FK create suggestions
-            def rank_for(header):
-                ranked = []
-                h = header.strip()
-                # First pass: target table columns by fuzzy distance
-                for col in target_cols:
-                    score = 0.0
-                    cand = col.replace("_", " ").lower()
-                    if h.lower() == cand: score = 0.95
-                    elif h.lower() in cand or cand in h.lower(): score = 0.8
-                    else:
-                        score = SequenceMatcher(None, h.lower(), cand).ratio() * 0.7
-                    ranked.append({"table": analysis.get("suggested_target", {}).get("table_name"), "column": col, "score": round(score, 3)})
-                # Second pass: FK create suggestion if exists in fk_map
-                if header in fk_map:
-                    ranked.append({
-                        "table": fk_map[header]["create_dimension_table"],
-                        "column": header,
-                        "score": 0.9,
-                        "create": True,
-                        "fk_to": norm.get("fact_table"),
-                    })
-                return sorted(ranked, key=lambda x: x["score"], reverse=True)[:5]
+                    norm = analysis.get("normalized_proposal") or {}
+                    target_cols = (analysis.get("target_columns") or {}).keys()
+                    fk_map = norm.get("fk_map") or {}
 
+                    def rank_for(header):
+                        ranked = []
+                        h = header.strip()
+                        for col in target_cols:
+                            cand = col.replace("_", " ").lower()
+                            if h.lower() == cand:
+                                score = 0.95
+                            elif h.lower() in cand or cand in h.lower():
+                                score = 0.8
+                            else:
+                                score = SequenceMatcher(None, h.lower(), cand).ratio() * 0.7
+                            ranked.append({
+                                "table": analysis.get("suggested_target", {}).get("table_name"),
+                                "column": col,
+                                "score": round(score, 3)
+                            })
+                        if header in fk_map:
+                            ranked.append({
+                                "table": fk_map[header]["create_dimension_table"],
+                                "column": header,
+                                "score": 0.9,
+                                "create": True,
+                                "fk_to": norm.get("fact_table"),
+                            })
+                        return sorted(ranked, key=lambda x: x["score"], reverse=True)[:5]
+
+                    for h in headers:
+                        suggestions[h] = rank_for(h)
+
+                except Exception as e:
+                    logger.exception("Analyzer failed during suggest_mapping")
+                    return JsonResponse({"success": False, "error": f"{e.__class__.__name__}: {e}"}, status=500)
+
+        # Fallback to static catalog if analyzer not available
+        if analyzer is None:
             for h in headers:
-                out[h] = rank_for(h)
+                ranked = []
+                for tbl, cols in _ALLOWED_COLUMNS.items():
+                    for col in cols:
+                        ranked.append({
+                            "table": tbl,
+                            "column": col,
+                            "score": _score(h, tbl, col)
+                        })
+                suggestions[h] = sorted(ranked, key=lambda x: x["score"], reverse=True)[:5]
 
-    # Fallback to static catalog if analyzer not available
-    if analyzer is None:
-        for h in headers:
-            ranked = []
-            for tbl, cols in _ALLOWED_COLUMNS.items():
-                for col in cols:
-                    ranked.append({"table": tbl, "column": col, "score": _score(h, tbl, col)})
-            out[h] = sorted(ranked, key=lambda x: x["score"], reverse=True)[:5]
+        return JsonResponse({"success": True, "suggestions": suggestions})
 
-    return JsonResponse({"success": True, "suggestions": out})
+    except Exception as e:
+        logger.exception("suggest_mapping_api failed")
+        return JsonResponse({"success": False, "error": f"{e.__class__.__name__}: {e}"}, status=500)
 
+
+def _is_manager(user):
+    # adjust to your roles; example reads window.currentUser.user_type in the UI
+    return getattr(user, "user_type", None) in ("Admin", "Moderator") or user.is_staff or user.is_superuser
+
+def _suggest_unique_name(base):
+    """
+    Suggest 'base', 'base (2)', 'base (3)', ... that doesn't exist.
+    """
+    from .models import ReportTemplate
+    # fetch all possibly colliding names once
+    exists = set(
+        ReportTemplate.objects
+        .filter(Q(name=base) | Q(name__startswith=base + " ("))
+        .values_list("name", flat=True)
+    )
+    if base not in exists:
+        return base
+    n = 2
+    while True:
+        cand = f"{base} ({n})"
+        if cand not in exists:
+            return cand
+        n += 1
 
 @login_required
-@require_http_methods(["GET","POST"])
+@require_http_methods(["GET", "POST"])
 def report_templates_api(request):
     if request.method == "GET":
-        qs = ReportTemplate.objects.filter(is_active=True).order_by('name')
-        data = [{
-            "id": str(t.id),
-            "name": t.name,
-            "target_table": t.target_table,
-            "version": t.version,
-        } for t in qs]
+        qs = ReportTemplate.objects.all().order_by("name")
+        data = [{"id": str(t.id), "name": t.name, "description": t.description or "", "is_active": bool(t.is_active)} for t in qs]
         return JsonResponse({"success": True, "templates": data})
 
-    # POST – create (Admin/Moderator only)
-    if request.user.user_type not in ['Moderator','Admin']:
-        return JsonResponse({"success": False, "error": "Permission denied"}, status=403)
+    # POST (create)
+    if not _is_manager(request.user):
+        return JsonResponse({"success": False, "error": "Forbidden"}, status=403)
+    try:
+        payload = json.loads(request.body or "{}")
+        base = (payload.get("name") or "").strip()
+        if not base:
+            return JsonResponse({"success": False, "error": "Name required"}, status=400)
 
-    payload = json.loads(request.body or "{}")
-    tpl = ReportTemplate.objects.create(
-        name=payload.get("name","").strip(),
-        target_table=payload.get("target_table","").strip(),
-        description=payload.get("description",""),
-        filename_patterns=payload.get("filename_patterns", []),
-        header_patterns=payload.get("header_patterns", []),
-        created_by=request.user,
-        updated_by=request.user,
-        ownership_type=payload.get("ownership_type","team"),
-        is_active=True,
-    )
-    if not tpl.target_table:
-        inferred = _infer_target_table(tpl)
-        if inferred:
-            tpl.target_table = inferred
-            tpl.save(update_fields=["target_table", "updated_at"])
+        # Optional: allow client to accept server suggestion on conflict
+        name = payload.get("final_name") or base
 
-    return JsonResponse({"success": True, "template": {"id": str(tpl.id), "name": tpl.name}}, status=201)
+        t = ReportTemplate.objects.create(
+            name=name,
+            description=(payload.get("description") or "").strip(),
+            is_active=True,
+        )
+        return JsonResponse({"success": True, "id": str(t.id), "name": t.name})
+    except IntegrityError:
+        suggested = _suggest_unique_name(base)
+        return JsonResponse(
+            {"success": False, "error": "name_conflict", "suggested_name": suggested},
+            status=409
+        )
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+@login_required
+@require_http_methods(["PUT", "DELETE"])
+def report_template_detail_api(request, template_id):
+    try:
+        t = ReportTemplate.objects.get(id=template_id)
+    except ReportTemplate.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Not found"}, status=404)
+
+    if not _is_manager(request.user):
+        return JsonResponse({"success": False, "error": "Forbidden"}, status=403)
+
+    if request.method == "DELETE":
+        t.delete()
+        return JsonResponse({"success": True})
+
+    # PUT (update)
+    try:
+        payload = json.loads(request.body or "{}")
+        name = (payload.get("name") or t.name).strip()
+        if not name:
+            return JsonResponse({"success": False, "error": "Name required"}, status=400)
+        t.name = name
+        t.description = (payload.get("description") or "")
+        if "is_active" in payload:
+            t.is_active = bool(payload["is_active"])
+        t.save()
+        return JsonResponse({"success": True})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": str(e)}, status=400)
+
+
+def _db_engine():
+    eng = settings.DATABASES.get("default", {}).get("ENGINE", "")
+    # normalize
+    if "postgres" in eng:
+        return "postgres"
+    if "mysql" in eng:
+        return "mysql"
+    if "sqlite" in eng:
+        return "sqlite"
+    return "unknown"
+
+def _fetchall(q, params=None):
+    with connection.cursor() as cur:
+        cur.execute(q, params or [])
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+@login_required
+@require_http_methods(["GET"])
+def metadata_tables_api(request):
+    """
+    GET /intelligent-import/api/metadata/tables/?schema=public
+    Lists base tables for the connected DB. Works on Postgres/MySQL/SQLite.
+    """
+    try:
+        engine = _db_engine()
+        schema = request.GET.get("schema", "public")
+
+        if engine == "postgres":
+            rows = _fetchall(
+                """
+                SELECT table_schema, table_name
+                FROM information_schema.tables
+                WHERE table_type='BASE TABLE' AND table_schema=%s
+                ORDER BY table_name
+                """,
+                [schema],
+            )
+            data = [{"schema": r["table_schema"], "table": r["table_name"]} for r in rows]
+
+        elif engine == "mysql":
+            # MySQL ignores schema param (use current DB)
+            rows = _fetchall("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'")
+            # rows look like: {'Tables_in_dbname': 'table', 'Table_type': 'BASE TABLE'}
+            # build a consistent shape; schema ~ current database()
+            current_db = _fetchall("SELECT DATABASE() AS db")[0]["db"]
+            data = [{"schema": current_db, "table": list(r.values())[0]} for r in rows]
+
+        elif engine == "sqlite":
+            rows = _fetchall("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+            data = [{"schema": "main", "table": r["name"]} for r in rows]
+
+        else:
+            return JsonResponse({"success": False, "error": "Unsupported DB engine"}, status=400)
+
+        return JsonResponse({"success": True, "tables": data})
+    except Exception as e:
+        # never return HTML errors; keep UI functional
+        return JsonResponse({"success": False, "error": f"metadata_tables: {e.__class__.__name__}: {e}"}, status=500)
+
+@login_required
+@require_http_methods(["GET"])
+def metadata_table_columns_api(request, schema, table):
+    """
+    GET /intelligent-import/api/metadata/tables/<schema>/<table>/columns/
+    Lists columns for a given table. Works on Postgres/MySQL/SQLite.
+    """
+    try:
+        engine = _db_engine()
+
+        if engine == "postgres":
+            rows = _fetchall(
+                """
+                SELECT column_name, data_type, is_nullable
+                FROM information_schema.columns
+                WHERE table_schema=%s AND table_name=%s
+                ORDER BY ordinal_position
+                """,
+                [schema, table],
+            )
+            if not rows:
+                return JsonResponse({"success": False, "error": "not_found"}, status=404)
+            data = [{"name": r["column_name"], "type": r["data_type"], "nullable": (r["is_nullable"] == "YES")} for r in rows]
+
+        elif engine == "mysql":
+            # schema param ignored; describe from current DB
+            rows = _fetchall(f"DESCRIBE `{table}`")
+            # rows: Field, Type, Null, Key, Default, Extra
+            if not rows:
+                return JsonResponse({"success": False, "error": "not_found"}, status=404)
+            data = [{"name": r["Field"], "type": r["Type"], "nullable": (r["Null"] == "YES")} for r in rows]
+
+        elif engine == "sqlite":
+            rows = _fetchall(f"PRAGMA table_info('{table}')")
+            # rows: cid, name, type, notnull, dflt_value, pk
+            if not rows:
+                return JsonResponse({"success": False, "error": "not_found"}, status=404)
+            data = [{"name": r["name"], "type": r["type"], "nullable": (r["notnull"] == 0)} for r in rows]
+
+        else:
+            return JsonResponse({"success": False, "error": "Unsupported DB engine"}, status=400)
+
+        return JsonResponse({"success": True, "columns": data})
+    except Exception as e:
+        return JsonResponse({"success": False, "error": f"metadata_columns: {e.__class__.__name__}: {e}"}, status=500)
+

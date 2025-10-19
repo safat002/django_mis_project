@@ -6,7 +6,7 @@ import json
 import logging
 import pandas as pd
 import numpy as np
-from datetime import datetime
+from datetime import datetime, date
 import csv
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse, HttpResponse
@@ -39,6 +39,97 @@ def _is_numeric_sqla_type(sqla_type):
         return isinstance(sqla_type, (Integer, Numeric, Float, BigInteger, SmallInteger, DECIMAL))
     except Exception:
         return False
+
+# ---- helpers (put near your other helpers) ----
+NUMERIC_TYPE_TOKENS = (
+    'int', 'bigint', 'smallint', 'decimal', 'numeric', 'real',
+    'double', 'float', 'money'
+)
+
+def _to_json_safe(v):
+    # order matters: check NaN/NaT early
+    if v is None:
+        return None
+    # pandas/numpy missing
+    try:
+        if pd.isna(v):
+            return None
+    except Exception:
+        pass
+    # numpy scalars
+    if isinstance(v, (np.integer, )):
+        return int(v)
+    if isinstance(v, (np.floating, )):
+        # guard against nan again
+        return None if (isinstance(v, float) and (v != v)) else float(v)
+    if isinstance(v, (np.bool_, )):
+        return bool(v)
+    # pandas/numpy datetimes
+    if isinstance(v, (pd.Timestamp, )):
+        return v.to_pydatetime().isoformat()
+    if isinstance(v, (np.datetime64, )):
+        return pd.to_datetime(v).to_pydatetime().isoformat()
+    # dates/datetimes
+    if isinstance(v, (datetime, date)):
+        return v.isoformat()
+    # fallthrough
+    return v
+
+def _json_safe_obj(obj):
+    if isinstance(obj, dict):
+        return {str(k): _json_safe_obj(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe_obj(x) for x in obj]
+    return _to_json_safe(obj)
+
+def _is_numeric_type_string(type_str: str) -> bool:
+    s = (type_str or '').lower()
+    return any(tok in s for tok in NUMERIC_TYPE_TOKENS)
+
+def _infer_is_numeric(table_name: str, col_name: str, columns_meta=None) -> bool:
+    """
+    columns_meta: optional dict -> {(table, col) : sqlalchemy_type_string or db type}
+    If you already gathered types via Inspector, send them in. Otherwise fall back to name heuristics.
+    """
+    if columns_meta:
+        t = columns_meta.get((table_name, col_name))
+        if t:
+            return _is_numeric_type_string(str(t))
+    # last-resort heuristic by column name
+    name = f"{table_name}.{col_name}".lower()
+    likely_numeric_name = any(k in name for k in ('amount', 'qty', 'quantity', 'price', 'total', 'sum', 'count', 'no', 'num', 'rate', 'cost'))
+    return likely_numeric_name
+
+def coerce_aggs_for_grouping(report_config: dict, columns_meta=None):
+    """
+    If there are groups, mutate columns so blank/NONE aggs become SUM for numeric, COUNT otherwise.
+    Returns (mutated_columns, had_groups)
+    """
+    cols = report_config.get('columns', []) or []
+    has_groups = bool(report_config.get('groups'))
+    if not has_groups:
+        return cols, False
+
+    new_cols = []
+    for c in cols:
+        field = c.get('field')
+        agg = (c.get('agg') or 'NONE').upper()
+        if agg != 'NONE':
+            new_cols.append(c)
+            continue
+
+        # parse table.col
+        if field and '.' in field:
+            table, col = field.split('.', 1)
+        else:
+            table, col = None, None
+
+        if table and col and _infer_is_numeric(table, col, columns_meta):
+            new_cols.append({**c, 'agg': 'SUM'})
+        else:
+            new_cols.append({**c, 'agg': 'COUNT'})
+    report_config['columns'] = new_cols
+    return new_cols, True
 
 # ================================================================
 # REPORT BUILDER VIEWS
@@ -90,7 +181,8 @@ def report_builder_view(request):
         'connections': connections,
         'can_create_reports': True,
         'can_share_reports': request.user.user_type in ['Admin', 'Moderator'],
-        'all_joins_json': json.dumps(all_joins)
+        'all_joins_json': json.dumps(all_joins),
+        'default_connection_id': request.user.default_database_id if request.user.default_database else None,
     }
 
     return render(request, 'report_builder.html', context)
@@ -99,22 +191,28 @@ def report_builder_view(request):
 @require_POST
 def profile_data_api(request):
     """
-    Takes a report config, executes a limited query to get a data preview,
-    and returns it along with column profiling information.
+    Takes a report config (+ optional recipe), executes a limited query to get a data preview,
+    optionally applies the recipe to the preview, and returns the preview and column profiling info.
     """
     try:
-        report_config = json.loads(request.body)
-        
-        # We want a preview, so we'll limit the query to 500 rows
-        preview_config = report_config.copy()
+        payload = json.loads(request.body)
+        report_config = payload if isinstance(payload, dict) else {}
+        recipe = report_config.get('data_prep_recipe') or report_config.get('recipe') or []
+
+        # Limit rows for preview
+        preview_config = {**report_config}
         preview_config['page'] = 1
         preview_config['page_size'] = 500
 
         service = ReportBuilderService()
         df, total_rows, error = service.build_advanced_report(preview_config, request.user)
-
         if error:
             return JsonResponse({'success': False, 'error': error}, status=400)
+
+        # Apply recipe to the preview (client expects to see the transformed sample)
+        if df is not None and len(recipe) > 0:
+            transformer = TransformationEngine(df)
+            df = transformer.apply_recipe(recipe)
 
         if df is None or df.empty:
             return JsonResponse({
@@ -124,20 +222,21 @@ def profile_data_api(request):
                 'message': 'No data returned for this configuration.'
             })
 
-        # Profile the resulting dataframe
+        # Profile
         transformer = TransformationEngine(df)
         column_metadata = {}
         for col_name in df.columns:
-            # Use the existing profiling logic in TransformationEngine
             profile = transformer.get_column_profile(col_name)
             if profile:
-                # Add inferred type for easier frontend logic
                 profile['inferred_type'] = 'numeric' if df[col_name].dtype in ['int64', 'float64'] else 'text'
                 column_metadata[col_name] = profile
 
-        # Convert DataFrame to JSON-safe format
-        df_safe = df.replace({pd.NaT: None, np.nan: None})
-        preview_data = df_safe.to_dict('records')
+        # Ensure preview rows are JSON-safe
+        records = df.to_dict('records')
+        preview_data = _json_safe_obj(records)
+
+        # Ensure column_metadata is JSON-safe (profiles often contain numpy ints/floats)
+        column_metadata = _json_safe_obj(column_metadata)
 
         return JsonResponse({
             'success': True,
@@ -150,6 +249,7 @@ def profile_data_api(request):
     except Exception as e:
         logger.error(f"Error profiling data: {e}", exc_info=True)
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
     
 @login_required
 def data_prep_modal_content(request):
@@ -166,16 +266,14 @@ def data_prep_modal_content(request):
 @login_required
 @require_POST
 def build_report_api(request):
-    """Main report building API - matches Flask /api/build_report"""
+    """Main report building API with calculated fields, aliases, and validation."""
     try:
-        data = json.loads(request.body)
+        data = json.loads(request.body or '{}')
         report_config = data
-        
-        # Validate connection access
+
         connection_id = report_config.get('connection_id')
         if not connection_id:
             return JsonResponse({'error': 'Connection ID is required'}, status=400)
-
         try:
             connection = ExternalConnection.objects.get(id=connection_id)
         except ExternalConnection.DoesNotExist:
@@ -183,80 +281,196 @@ def build_report_api(request):
         if not (connection.owner_id == request.user.id or PermissionManager.user_can_access_connection(request.user, connection)):
             return JsonResponse({'error': 'Connection not found or access denied'}, status=403)
 
-        if not (connection.owner_id == request.user.id or PermissionManager.user_can_access_connection(request.user, connection)):
-            return JsonResponse({'error': 'Connection not found or access denied'}, status=403)
+        # columns_meta is optional; skip if you don't have it ready
+        coerced_columns, has_groups = coerce_aggs_for_grouping(report_config, columns_meta=None)
 
-        # Use service to build report
+        print("\n--- NEW REPORT EXECUTION ---") # Helps separate logs
+
+        # Build the mapping for reorder & formula resolution
+        field_to_df_col_map = {}
+
+        # 2a) groups
+        for g in report_config.get('groups', []) or []:
+            g_field = g.get('field')
+            g_method = (g.get('method') or 'exact').lower()
+            if g_field:
+                df_col = g_field.replace('.', '_') + f"_{g_method}"
+                field_to_df_col_map[g_field] = df_col
+
+        # 2b) columns (measures) -- NOW include their final agg suffix
+        for c in report_config.get('columns', []) or []:
+            f = c.get('field')
+            agg = (c.get('agg') or 'NONE').upper()
+            if f:
+                suffix = '' if agg == 'NONE' else f"_{agg}"
+                field_to_df_col_map[f] = f.replace('.', '_') + suffix
+
+        # 2c) calcs map to themselves (list-safe)
+        calcs_def = report_config.get('calculated_fields') or []
+        calc_field_names = []
+        if isinstance(calcs_def, dict):
+            # legacy shape: {"Total Revenue": "...", ...}
+            calc_field_names = [f"calc__{name}" for name in calcs_def.keys()]
+        else:
+            # current shape: [{"name": "...", "formula": "..."}, ...]
+            calc_field_names = [f"calc__{c.get('name')}" for c in calcs_def if c.get('name')]
+
+        for calc_field in calc_field_names:
+            field_to_df_col_map[calc_field] = calc_field
+        
+        print(f"DEBUG: Field to DF Column Map: {field_to_df_col_map}")
+
+        service_config, used_calculated_fields, user_requested_columns, column_alias_map = inject_calculated_fields(report_config)
+
         service = ReportBuilderService()
-        df, total_rows, error = service.build_advanced_report(report_config, request.user)
+        df, total_rows, error = service.build_advanced_report(service_config, request.user)
+        
+        if df is not None:
+            print(f"DEBUG: Columns after service call: {df.columns.to_list()}")
+        else:
+            print("DEBUG: DataFrame from service is None.")
 
         if error:
             return JsonResponse({'error': error}, status=400)
 
-        if df is None or df.empty:
-            return JsonResponse({
-                'success': True,
-                'data': {'headers': [], 'rows': []},
-                'total_rows': 0,
-                'message': 'No data returned for the specified criteria'
-            })
-
-        # Convert DataFrame to JSON-safe format
-        df_safe = df.replace({pd.NaT: None, pd.NA: None, np.nan: None})
-        df_safe = df_safe.where(pd.notnull(df_safe), None)
+        if df is not None and not df.empty and used_calculated_fields:
+            try:
+                df = apply_calculated_fields(df, used_calculated_fields, field_to_df_col_map)
+                print(f"DEBUG: Columns after applying calculations: {df.columns.to_list()}")
+            except Exception as calc_error:
+                return JsonResponse({'error': f'Formula error: {str(calc_error)}'}, status=400)
         
+        user_group_fields   = [g['field'] for g in (report_config.get('groups') or [])]
+        user_measure_fields = [c['field'] for c in (report_config.get('columns') or []) if not str(c.get('field','')).startswith('calc__')]
+        user_calc_fields    = [c['field'] for c in (report_config.get('columns') or []) if str(c.get('field','')).startswith('calc__')]
+
+        display_order = user_group_fields + user_measure_fields + user_calc_fields
+        df = reorder_columns(df, display_order, field_to_df_col_map)
+
+        print(f"DEBUG: Columns after reordering: {df.columns.to_list()}")
+
+        # --- Data Prep (MVP: apply on DataFrame result) ---
+        recipe = (report_config.get('data_prep_recipe') or [])
+        if df is not None and len(recipe) > 0:
+            try:
+                transformer = TransformationEngine(df)
+                df = transformer.apply_recipe(recipe)
+            except Exception as e:
+                # Don't break execution; surface a gentle message so users can fix the step
+                logger.warning(f"Data Prep recipe failed on execute: {e}")
+
+        if df is None or df.empty:
+            return JsonResponse({ 'success': True, 'data': {'headers': [], 'rows': []}, 'total_rows': 0, 'message': 'No data returned for the specified criteria' })
+
+        df_safe = df.replace({pd.NaT: None, pd.NA: None, np.nan: None})
+        # ... (rest of function is the same)
+        df_safe = df_safe.where(pd.notnull(df_safe), None)
+        df_safe.rename(columns=column_alias_map, inplace=True)
         headers = list(df_safe.columns)
         rows = df_safe.to_dict('records')
-
-        # Calculate total pages
         page = report_config.get('page', 1)
         page_size = report_config.get('page_size', 100)
         total_pages = (total_rows + page_size - 1) // page_size if page_size > 0 else 0
-
-        return JsonResponse({
-            'success': True,
-            'data': {'headers': headers, 'rows': rows},
-            'total_rows': total_rows,
-            'pagination': {
-                'current_page': page,
-                'page_size': page_size,
-                'total_pages': total_pages,
-            }
-        })
-
-        # Log report execution
         try:
-            log_user_action(
-                request.user,
-                'execute_report',
-                'report',
-                f"report_{timezone.now().strftime('%Y%m%d_%H%M%S')}",
-                f"Report executed with {total_rows} rows",
-                {
-                    'connection_id': str(connection.id),
-                    'connection_name': connection.nickname,
-                    'row_count': total_rows,
-                    'columns_count': len(report_config.get('columns', [])),
-                    'filters_count': len(report_config.get('filters', [])),
-                    'has_groups': bool(report_config.get('groups', [])),
-                }
-            )
+            log_user_action( request.user, 'execute_report', 'report', f"report_{timezone.now().strftime('%Y%m%d_%H%M%S')}", f"Report executed with {total_rows} rows", { 'connection_id': str(connection.id), 'connection_name': connection.nickname, 'row_count': total_rows, 'columns_count': len(report_config.get('columns', [])), 'filters_count': len(report_config.get('filters', [])), 'has_groups': bool(report_config.get('groups', [])), })
         except Exception as log_error:
-            logger.warning(f"Failed to log report execution: {log_error}")
-
-        return JsonResponse({
-            'success': True,
-            'data': {'headers': headers, 'rows': rows},
-            'total_rows': total_rows,
-            'current_page': report_config.get('page', 1),
-            'execution_time': timezone.now().isoformat()
-        })
+            logger.warning(f"Failed to log execution: {log_error}")
+        return JsonResponse({ 'success': True, 'data': {'headers': headers, 'rows': rows}, 'total_rows': total_rows, 'pagination': { 'current_page': page, 'page_size': page_size, 'total_pages': total_pages, }, 'execution_time': timezone.now().isoformat() })
 
     except json.JSONDecodeError:
         return JsonResponse({'error': 'Invalid JSON in request body'}, status=400)
     except Exception as e:
         logger.error(f"Error building report: {e}", exc_info=True)
         return JsonResponse({'error': f'Report execution failed: {str(e)}'}, status=500)
+    
+def inject_calculated_fields(report_config):
+    import re
+    service_config = report_config.copy()
+    user_requested_columns = [c['field'] for c in report_config.get('columns', [])]
+    column_alias_map = {}
+    calculated_fields_definitions = report_config.get('calculated_fields', [])
+    used_calculated_fields = {}
+    source_columns_needed = set()
+    service_columns = []
+
+    formula_map = {f['name']: f['formula'] for f in calculated_fields_definitions}
+
+    for col_def in report_config.get('columns', []):
+        field_name = col_def['field']
+        alias = col_def.get('alias')
+        if alias:
+            column_alias_map[field_name.replace('.', '_')] = alias
+
+        if field_name.startswith('calc__'):
+            calc_name = field_name.split('__', 1)[1]
+            if calc_name in formula_map:
+                formula = formula_map[calc_name]
+                used_calculated_fields[field_name] = formula
+                source_cols = re.findall(r'\[([^\]]+)\]', formula)
+                source_columns_needed.update(source_cols)
+        else:
+            service_columns.append(col_def)
+
+    current_fields = {c['field'] for c in service_columns if isinstance(c, dict) and 'field' in c}
+    has_groups = bool(report_config.get('groups'))
+    for sc in source_columns_needed:
+        if sc not in current_fields:
+            agg = 'SUM' if has_groups else 'NONE'
+            service_columns.append({'field': sc, 'agg': agg})
+
+    service_config['columns'] = service_columns
+    return service_config, used_calculated_fields, user_requested_columns, column_alias_map
+
+def apply_calculated_fields(df, used_calculated_fields, field_to_df_col_map):
+    import re
+    engine = TransformationEngine(df)
+
+    # Helper to find the actual column name that exists in df
+    def _resolve_df_col(original_name: str) -> str:
+        # 1) try precomputed mapping
+        candidate = field_to_df_col_map.get(original_name, original_name.replace('.', '_'))
+        if candidate in df.columns:
+            return candidate
+
+        # 2) try common agg/group suffixes
+        bases = [original_name.replace('.', '_')]
+        suffixes = ['', '_SUM', '_AVG', '_COUNT', '_MIN', '_MAX',
+                    '_exact', '_year', '_quarter', '_month', '_week']
+        for base in bases:
+            for suf in suffixes:
+                cand = f"{base}{suf}" if suf else base
+                if cand in df.columns:
+                    return cand
+
+        # 3) last resort: best-effort case-insensitive lookup
+        lower_map = {c.lower(): c for c in df.columns}
+        return lower_map.get(candidate.lower(), candidate)
+
+    for new_col_name, formula in used_calculated_fields.items():
+        def resolve_col_name(match):
+            original_name = match.group(1)
+            df_col_name = _resolve_df_col(original_name)
+            return f"[{df_col_name}]"
+
+        adapted_formula = re.sub(r'\[([^\]]+)\]', resolve_col_name, formula)
+        print(f"DEBUG: Applying formula for {new_col_name}: {adapted_formula}")
+
+        engine._apply_single_step({
+            'strategy': 'calculate',
+            'column': new_col_name,  # New column; engine now allows creation
+            'params': {'new_column': new_col_name, 'formula': adapted_formula}
+        })
+
+    return engine.df
+
+
+def reorder_columns(df, requested, field_to_df_col_map):
+    final_order = []
+    for name in requested:
+        df_name = field_to_df_col_map.get(name, name)
+        if df_name in df.columns:
+            final_order.append(df_name)
+    return df[final_order] if final_order else df
 
 @login_required
 def get_connections_api(request):
@@ -268,7 +482,14 @@ def get_connections_api(request):
         for conn in connections:
             # Check connection status (simplified)
             engine = get_external_engine(conn.id, request.user)
-            connected = engine is not None
+            connected = False
+            if engine is not None:
+                try:
+                    with engine.connect() as cx:
+                        cx.exec_driver_sql("SELECT 1")
+                    connected = True
+                except Exception:
+                    connected = False
             
             connections_data.append({
                 "id": str(conn.id),
@@ -398,7 +619,7 @@ def get_my_reports_api(request):
         user = request.user
         
         # Reports shared with the current user
-        shared_report_ids = ReportShare.objects.filter(shared_with=user).values_list('report_id', flat=True)
+        shared_report_ids = ReportShare.objects.filter(user=user).values_list('report_id', flat=True)
         
         # Combine owned reports and shared reports
         reports = SavedReport.objects.filter(
@@ -406,7 +627,7 @@ def get_my_reports_api(request):
         ).distinct().order_by('-updated_at')
         
         # Get permissions for shared reports
-        shares = ReportShare.objects.filter(shared_with=user, report__in=reports).values('report_id', 'permission')
+        shares = ReportShare.objects.filter(user=user, report__in=reports).values('report_id', 'permission')
         permissions = {str(share['report_id']): share['permission'] for share in shares}
 
         data = []
@@ -446,8 +667,8 @@ def get_report_shares_api(request, report_id):
     report = get_object_or_404(SavedReport, id=report_id, owner=request.user)
     shares = ReportShare.objects.filter(report=report)
     data = [{
-        'user_id': share.shared_with.id,
-        'username': share.shared_with.username,
+        'user_id': share.user.id,
+        'username': share.user.username,
         'permission': share.permission
     } for share in shares]
     return JsonResponse({'success': True, 'shares': data})
@@ -471,11 +692,12 @@ def update_report_shares_api(request, report_id):
             new_shares.append(
                 ReportShare(
                     report=report,
-                    shared_with=user_to_share_with,
+                    user=user_to_share_with,
                     permission=share_info.get('permission', 'view'),
                     shared_by=request.user
                 )
             )
+
         except User.DoesNotExist:
             continue # Skip if user doesn't exist
 

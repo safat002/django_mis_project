@@ -17,7 +17,15 @@ from django.template.loader import render_to_string
 from django.contrib.auth import get_user_model
 from django.db.models import Q
 
-from ..models import Notification, User, Dashboard, SavedReport, ExternalConnection
+from ..models import (
+    Notification,
+    User,
+    Dashboard,
+    SavedReport,
+    ExternalConnection,
+    AuditLog,
+    ExportHistory,
+)
 from ..utils import log_user_action
 
 logger = logging.getLogger(__name__)
@@ -190,7 +198,125 @@ class NotificationService:
                 'channels': ['in_app']
             }
         }
-    
+
+    def get_recent_activity(
+        self,
+        user: User,
+        limit: int = 15,
+        include_exports: bool = True,
+    ) -> List[Dict[str, Any]]:
+        """
+        Build a unified activity feed for a user combining notifications,
+        audit log entries, and optional export history items.
+        """
+        activity_items: List[Dict[str, Any]] = []
+
+        notifications = (
+            Notification.objects.filter(recipient=user)
+            .order_by("-created_at")[: limit * 2]
+        )
+        audit_logs = (
+            AuditLog.objects.filter(user=user)
+            .order_by("-created_at")[: limit * 2]
+        )
+        exports = (
+            ExportHistory.objects.filter(user=user)
+            .order_by("-created_at")[: limit]
+            if include_exports
+            else []
+        )
+
+        for notification in notifications:
+            activity_items.append(
+                {
+                    "timestamp": notification.created_at,
+                    "title": notification.title,
+                    "message": notification.message,
+                    "type": notification.type or "info",
+                    "source": "notification",
+                    "icon": self._get_notification_icon(notification.type),
+                    "is_unread": not notification.is_read,
+                    "metadata": notification.metadata or {},
+                }
+            )
+
+        for log in audit_logs:
+            activity_items.append(
+                {
+                    "timestamp": log.created_at,
+                    "title": self._build_audit_title(log),
+                    "message": self._build_audit_message(log),
+                    "type": log.action,
+                    "source": "audit",
+                    "icon": self._get_action_icon(log.action),
+                    "metadata": log.details or {},
+                }
+            )
+
+        for export in exports:
+            activity_items.append(
+                {
+                    "timestamp": export.created_at,
+                    "title": f"Exported {export.source_name}",
+                    "message": f"{export.filename} ({export.format_type.upper()}) with {export.row_count} rows",
+                    "type": "export",
+                    "source": "export",
+                    "icon": "fa-file-download",
+                    "metadata": {
+                        "format": export.format_type,
+                        "rows": export.row_count,
+                        "filename": export.filename,
+                    },
+                }
+            )
+
+        activity_items.sort(key=lambda item: item["timestamp"], reverse=True)
+        return activity_items[:limit]
+
+    def _get_notification_icon(self, notification_type: Optional[str]) -> str:
+        icons = {
+            "success": "fa-circle-check text-success",
+            "warning": "fa-triangle-exclamation text-warning",
+            "error": "fa-circle-xmark text-danger",
+            "system": "fa-gear text-secondary",
+        }
+        return icons.get(notification_type, "fa-bell text-info")
+
+    def _get_action_icon(self, action: Optional[str]) -> str:
+        icons = {
+            "create": "fa-plus-circle text-success",
+            "update": "fa-pen-to-square text-primary",
+            "delete": "fa-trash text-danger",
+            "login": "fa-right-to-bracket text-success",
+            "logout": "fa-right-from-bracket text-muted",
+            "export": "fa-file-export text-info",
+            "import": "fa-file-import text-info",
+            "share": "fa-share-nodes text-primary",
+            "permission_change": "fa-user-shield text-warning",
+            "upload": "fa-cloud-upload-alt text-info",
+            "download": "fa-cloud-download-alt text-info",
+        }
+        return icons.get(action, "fa-circle-info text-secondary")
+
+    def _build_audit_title(self, log: AuditLog) -> str:
+        object_label = log.object_name or log.object_type or "Resource"
+        return f"{log.get_action_display()} {object_label}".strip()
+
+    def _build_audit_message(self, log: AuditLog) -> str:
+        parts: List[str] = []
+        if log.object_type:
+            parts.append(f"Type: {log.object_type}")
+        if log.details:
+            summary = log.details.get("summary")
+            if summary:
+                parts.append(summary)
+        if log.old_values and log.new_values:
+            changed_fields = ", ".join(log.new_values.keys())
+            parts.append(f"Updated fields: {changed_fields}")
+        if not parts:
+            parts.append("Activity logged for this resource.")
+        return " • ".join(parts)
+
     def create_notification(self, notification_type: str, recipient: User, 
                           title: str = None, message: str = None, 
                           metadata: Dict = None, related_object_type: str = None,

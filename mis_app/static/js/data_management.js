@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Data Management Page Application
  * Manages the two-panel UI for viewing and manipulating data.
  * This is a feature-complete version with wizards and schema modification.
@@ -8,6 +8,7 @@ class DataManagementApp {
         this.state = {
             connections: [],
             currentConnectionId: null,
+            defaultConnectionId: null,
             tables: [],
             selectedTable: null,
             isLoading: false,
@@ -20,12 +21,28 @@ class DataManagementApp {
     }
 
     // Helper function to safely get element by ID
-    getElementSafe(id) {
+    getElementSafe(id, quiet = false) {
         const element = document.getElementById(id);
-        if (!element) {
+        if (!element && !quiet) {
             console.warn(`Element with ID ${id} not found`);
         }
         return element;
+    }
+
+    // Helper: hide a Bootstrap modal without leaving focus on a hidden element
+    hideModalSafely(modalInstance, modalRootId) {
+        try {
+            const root = document.getElementById(modalRootId) || (modalInstance && modalInstance._element) || null;
+            const active = document.activeElement;
+            if (active && root && root.contains(active)) {
+                active.blur();
+            }
+        } catch (e) {
+            // no-op
+        }
+        setTimeout(() => {
+            try { modalInstance && modalInstance.hide(); } catch (e) {}
+        }, 0);
     }
 
     // --- INITIALIZATION --- //
@@ -47,6 +64,7 @@ class DataManagementApp {
             workspace: this.getElementSafe('workspace'),
             addDataBtn: this.getElementSafe('add-data-btn'),
             refreshBtn: this.getElementSafe('refresh-sources-btn'),
+            defaultConnectionStar: this.getElementSafe('defaultConnectionStar', true),
         };
 
         if (this.dom.root) {
@@ -58,6 +76,7 @@ class DataManagementApp {
                 canTruncate: this.dom.root.dataset.canTruncate === 'true',
                 canDrop: this.dom.root.dataset.canDrop === 'true',
             };
+            this.state.defaultConnectionId = this.dom.root.dataset.defaultConnectionId;
         }
     }
 
@@ -66,7 +85,16 @@ class DataManagementApp {
         if (passwordConfirmModalEl) this.modals.passwordConfirm = new bootstrap.Modal(passwordConfirmModalEl);
 
         const modifySchemaModalEl = this.getElementSafe('modifySchemaModal');
-        if (modifySchemaModalEl) this.modals.modifySchema = new bootstrap.Modal(modifySchemaModalEl);
+        if (modifySchemaModalEl) {
+            this.modals.modifySchema = new bootstrap.Modal(modifySchemaModalEl);
+            // Auto-refresh table view when the modify schema modal is closed
+            modifySchemaModalEl.addEventListener('hidden.bs.modal', () => {
+                if (this.state.selectedTable) {
+                    this.renderTableViewer(this.state.selectedTable);
+                }
+                this.refreshTableListOnly();
+            });
+        }
 
         const addColumnModalEl = this.getElementSafe('addColumnModal');
         if (addColumnModalEl) this.modals.addColumn = new bootstrap.Modal(addColumnModalEl);
@@ -75,69 +103,98 @@ class DataManagementApp {
         if (renameColumnModalEl) this.modals.renameColumn = new bootstrap.Modal(renameColumnModalEl);
     }
 
+    // Fetch and update only the left table list without resetting selection
+    async refreshTableListOnly() {
+        try {
+            if (!this.state.currentConnectionId) return;
+            const tables = await this.api.getVisibleTables(this.state.currentConnectionId);
+            this.state.tables = tables || [];
+            this.renderTableList();
+        } catch (err) {
+            console.warn('Table list refresh failed', err);
+        }
+    }
+
     setupEventListeners() {
-    if (this.dom.connectionSelect) this.dom.connectionSelect.addEventListener('change', (e) => this.handleConnectionChange(e.target.value));
-    if (this.dom.refreshBtn) this.dom.refreshBtn.addEventListener('click', () => this.handleConnectionChange(this.state.currentConnectionId));
-    if (this.dom.sourceSearchInput) this.dom.sourceSearchInput.addEventListener('input', (e) => this.filterTableList(e.target.value));
-    if (this.dom.addDataBtn) this.dom.addDataBtn.addEventListener('click', () => this.renderAddDataChoiceView());
+        if (this.dom.connectionSelect) this.dom.connectionSelect.addEventListener('change', (e) => this.handleConnectionChange(e.target.value));
+        if (this.dom.defaultConnectionStar) this.dom.defaultConnectionStar.addEventListener('click', () => this.setDefaultConnection(this.state.currentConnectionId));
+        if (this.dom.refreshBtn) this.dom.refreshBtn.addEventListener('click', () => this.handleConnectionChange(this.state.currentConnectionId));
+        if (this.dom.sourceSearchInput) this.dom.sourceSearchInput.addEventListener('input', (e) => this.filterTableList(e.target.value));
+        if (this.dom.addDataBtn) this.dom.addDataBtn.addEventListener('click', () => this.renderAddDataChoiceView());
 
-    if (this.dom.sourceList) {
-        this.dom.sourceList.addEventListener('click', (e) => {
-            const tableItem = e.target.closest('.source-item');
-            if (tableItem) this.handleTableSelect(tableItem.dataset.tableName);
-        });
-    }
+        if (this.dom.sourceList) {
+            this.dom.sourceList.addEventListener('click', (e) => {
+                const tableItem = e.target.closest('.source-item');
+                if (tableItem) this.handleTableSelect(tableItem.dataset.tableName);
+            });
+        }
 
-    if (this.dom.workspace) {
-        this.dom.workspace.addEventListener('click', (e) => {
-            const target = e.target;
-            
-            if (target.closest && target.closest('#choiceCreateTable')) return this.renderCreateTableWizard();
-            if (target.closest && target.closest('#choiceUploadToTable')) return this.renderUploadToTableWizard();
-            if (target.closest && target.closest('#choiceIntelligentImport')) return openIntelligentImport();
-            
-            const button = target.closest('button');
-            if (!button) return;
-
-            switch (button.id) {
-                case 'modifySchemaBtn': this.handleModifySchema(); break;
-                case 'truncateTableBtn': this.handleTruncateTable(); break;
-                case 'dropTableBtn': this.handleDropTable(); break;
-                case 'deleteRowsBtn': this.handleDeleteRows(); break;
-                case 'backToChoicesBtn': this.renderAddDataChoiceView(); break;
+        if (this.dom.workspace) {
+            this.dom.workspace.addEventListener('click', (e) => {
+                const target = e.target;
                 
-                case 'wizardAnalyzeBtn': this.handleWizardAnalyzeFile(); break;
-                case 'goToStep3Btn': this.handleGoToStep3(); break;
-                case 'backToStep1Btn': this.renderCreateTableWizard(); break;
-                case 'backToStep2Btn': this.renderCreateTableStep2(); break;
-                case 'wizardExecuteCreateBtn': this.handleWizardExecuteCreate(); break;
+                if (target.closest && target.closest('#choiceCreateTable')) return this.renderCreateTableWizard();
+                if (target.closest && target.closest('#choiceUploadToTable')) return this.renderUploadToTableWizard();
+                if (target.closest && target.closest('#choiceIntelligentImport')) return openIntelligentImport();
                 
-                // Upload Wizard Buttons
-                case 'goToUploadStep2Btn': this.renderUploadToTableStep2(); break; // New
-                case 'goToUploadStep3Btn': this.handleGoToUploadStep3(); break; // New
-                case 'backToUploadStep1Btn': this.renderUploadToTableWizard(); break; // New
-                case 'backToUploadStep2Btn': this.renderUploadToTableStep2(); break; // New
-                case 'wizardExecuteUploadBtn': this.handleWizardUpload(); break; // Changed
-            }
-        });
+                const button = target.closest('button');
+                if (!button) return;
 
-        this.dom.workspace.addEventListener('change', (e) => {
-            if (e.target.id === 'wizardFileInput') {
-                const wizardType = this.state.wizardState.type; // 'create' or 'upload'
-                this.handleWizardFileSelect(e.target.files[0], wizardType);
-            }
-            if (e.target.id === 'selectAllRows') this.toggleAllRowCheckboxes(e.target.checked);
-            if (e.target.classList.contains('row-checkbox')) this.updateDeleteButtonState();
-        });
-    }
+                switch (button.id) {
+                    case 'modifySchemaBtn': this.handleModifySchema(); break;
+                    case 'truncateTableBtn': this.handleTruncateTable(); break;
+                    case 'dropTableBtn': this.handleDropTable(); break;
+                    case 'deleteRowsBtn': this.handleDeleteRows(); break;
+                    case 'backToChoicesBtn': this.renderAddDataChoiceView(); break;
+                    
+                    case 'wizardAnalyzeBtn': this.handleWizardAnalyzeFile(); break;
+                    case 'goToStep3Btn': this.handleGoToStep3(); break;
+                    case 'backToStep1Btn': this.renderCreateTableWizard(); break;
+                    case 'backToStep2Btn': this.renderCreateTableStep2(); break;
+                    case 'wizardExecuteCreateBtn': this.handleWizardExecuteCreate(); break;
+                    
+                    // Upload Wizard Buttons
+                    case 'goToUploadStep2Btn': this.renderUploadToTableStep2(); break; // New
+                    case 'goToUploadStep3Btn': this.handleGoToUploadStep3(); break; // New
+                    case 'backToUploadStep1Btn': this.renderUploadToTableWizard(); break; // New
+                    case 'backToUploadStep2Btn': this.renderUploadToTableStep2(); break; // New
+                    case 'wizardExecuteUploadBtn': this.handleWizardUpload(); break; // Changed
+                }
+            });
 
-    const confirmActionBtn = this.getElementSafe('confirmActionBtn');
-    if (confirmActionBtn) {
-        confirmActionBtn.addEventListener('click', () => {
-            if (this.state.passwordConfirmCallback) this.state.passwordConfirmCallback();
-        });
+            this.dom.workspace.addEventListener('change', (e) => {
+                if (e.target.id === 'wizardFileInput') {
+                    const wizardType = this.state.wizardState.type; // 'create' or 'upload'
+                    this.handleWizardFileSelect(e.target.files[0], wizardType);
+                }
+                if (e.target.id === 'selectAllRows') this.toggleAllRowCheckboxes(e.target.checked);
+                if (e.target.classList.contains('row-checkbox')) this.updateDeleteButtonState();
+            });
+        }
+
+        const confirmActionBtn = this.getElementSafe('confirmActionBtn');
+        if (confirmActionBtn) {
+            confirmActionBtn.addEventListener('click', () => {
+                if (this.state.passwordConfirmCallback) this.state.passwordConfirmCallback();
+            });
+        }
+
+        // Modal-level buttons for schema editing
+        const addNewColumnBtn = this.getElementSafe('addNewColumnBtn');
+        if (addNewColumnBtn) addNewColumnBtn.addEventListener('click', () => this.showAddColumnModal());
+
+        const confirmAddColumnBtn = this.getElementSafe('confirmAddColumn');
+        if (confirmAddColumnBtn) confirmAddColumnBtn.addEventListener('click', () => this.handleAddColumn());
+
+        const confirmRenameColumnBtn = this.getElementSafe('confirmRenameColumn');
+        if (confirmRenameColumnBtn) confirmRenameColumnBtn.addEventListener('click', () => this.handleRenameColumn());
+
+        const planBtn = this.getElementSafe('planSchemaChangesBtn');
+        if (planBtn) planBtn.addEventListener('click', () => this.planSchemaChanges());
+
+        const applyBtn = this.getElementSafe('applySchemaChangesBtn');
+        if (applyBtn) applyBtn.addEventListener('click', () => this.applySchemaChanges());
     }
-}
 
     // --- DATA LOADING & STATE --- //
 
@@ -147,6 +204,10 @@ class DataManagementApp {
             const connections = await this.api.getConnections();
             this.state.connections = connections;
             this.renderConnectionDropdown();
+            if (this.state.defaultConnectionId) {
+                this.dom.connectionSelect.value = this.state.defaultConnectionId;
+                this.handleConnectionChange(this.state.defaultConnectionId);
+            }
         } catch (error) {
             this.showError(`Failed to load connections: ${error.message}`);
         } finally {
@@ -159,9 +220,11 @@ class DataManagementApp {
             this.state.tables = [];
             this.renderTableList();
             this.renderWelcomeView();
+            this.updateDefaultConnectionStar();
             return;
         }
         this.state.currentConnectionId = connectionId;
+        this.updateDefaultConnectionStar();
         this.setLoading(true);
         if (this.dom.sourceList) {
             this.dom.sourceList.innerHTML = `<div class="text-center p-3"><div class="spinner-border spinner-border-sm"></div></div>`;
@@ -181,6 +244,10 @@ class DataManagementApp {
     }
     
     handleTableSelect(tableName) {
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tableName)) {
+            this.showError('Invalid table name selected.');
+            return;
+        }
         this.state.selectedTable = tableName;
         this.renderTableList();
         this.renderTableViewer(tableName);
@@ -206,6 +273,24 @@ class DataManagementApp {
         if (currentVal) this.dom.connectionSelect.value = currentVal;
     }
 
+    updateDefaultConnectionStar() {
+        if (!this.dom.defaultConnectionStar) return;
+        const isDefault = this.state.currentConnectionId && this.state.currentConnectionId === this.state.defaultConnectionId;
+        this.dom.defaultConnectionStar.innerHTML = `<i class="bi ${isDefault ? 'bi-star-fill' : 'bi-star'}" title="Set as default"></i>`;
+    }
+
+    async setDefaultConnection(connectionId) {
+        if (!connectionId) return;
+        try {
+            await this.api.setDefaultConnection(connectionId);
+            this.state.defaultConnectionId = connectionId;
+            this.updateDefaultConnectionStar();
+            this.showError('Default connection updated successfully.');
+        } catch (error) {
+            this.showError(`Failed to set default connection: ${error.message}`);
+        }
+    }
+
     renderTableList() {
         if (!this.dom.sourceSearchInput || !this.dom.sourceList) return;
         const searchTerm = this.dom.sourceSearchInput.value.toLowerCase();
@@ -220,7 +305,10 @@ class DataManagementApp {
             return;
         }
 
-        const filteredTables = this.state.tables.filter(t => t.toLowerCase().includes(searchTerm));
+        const nameOk = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
+        const filteredTables = this.state.tables
+            .filter(t => nameOk(t))
+            .filter(t => t.toLowerCase().includes(searchTerm));
         filteredTables.forEach(tableName => {
             const item = document.createElement('div');
             item.className = 'source-item';
@@ -284,14 +372,21 @@ class DataManagementApp {
     <div class="table-viewer-body">
         ${data.length === 0 ? 
             `<div class="text-center text-muted p-5">This table is empty.</div>` :
-            `<div class="table-responsive"><table class="table table-striped table-hover table-sm">
+            `<div class="table-responsive"><table class="table table-striped table-hover table-sm" id="dmDataTable">
                 <thead class="table-light">
                     <tr>
                         <th style="width: 1%;"><input class="form-check-input" type="checkbox" id="selectAllRows"></th>
-                        ${columns.map(c => `<th>${c}</th>`).join('')}
+                        ${columns.map(c => `
+                            <th>
+                                <div class="d-flex flex-column">
+                                    <span>${c}</span>
+                                    <input type="text" class="form-control form-control-sm dm-col-filter" data-col="${c}" placeholder="Filter...">
+                                </div>
+                            </th>
+                        `).join('')}
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="dmDataTbody">
                     ${data.map(row => {
                         const pk = row[columns[0]]; // Assumes first column is PK
                         return `<tr>
@@ -304,10 +399,56 @@ class DataManagementApp {
         }
     </div>
 `;
+            // Save current data for client-side filtering
+            this.state.tableData = Array.isArray(data) ? data : [];
+            this.state.tableFilters = {};
+
+            // Bind filter inputs with debounce
+            const filterInputs = this.dom.workspace.querySelectorAll('.dm-col-filter');
+            let dmFilterTimer = null;
+            filterInputs.forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const col = inp.dataset.col;
+                    this.state.tableFilters[col] = (inp.value || '').trim();
+                    clearTimeout(dmFilterTimer);
+                    dmFilterTimer = setTimeout(() => this.applyTableFilters(), 200);
+                });
+            });
         } catch (error) {
             this.showError(`Failed to load table data: ${error.message}`);
             this.renderWelcomeView();
         }
+    }
+
+    // Apply header text filters to the currently loaded rows
+    applyTableFilters() {
+        const tbody = this.getElementSafe('dmDataTbody');
+        const columns = this.state.tableColumns || [];
+        const all = Array.isArray(this.state.tableData) ? this.state.tableData : [];
+        const filters = this.state.tableFilters || {};
+
+        const norm = {};
+        Object.entries(filters).forEach(([k, v]) => { norm[k] = String(v || '').toLowerCase(); });
+
+        const filtered = all.filter(row => {
+            for (const c of columns) {
+                const f = norm[c];
+                if (!f) continue;
+                const v = row[c];
+                const vs = (v === null || v === undefined) ? '' : String(v).toLowerCase();
+                if (!vs.includes(f)) return false;
+            }
+            return true;
+        });
+
+        const html = filtered.map(row => {
+            const pk = row[columns[0]];
+            return `<tr>
+                <td><input class="form-check-input row-checkbox" type="checkbox" data-pk="${pk}"></td>
+                ${columns.map(c => `<td>${row[c] !== null && row[c] !== undefined ? this.escapeHTML(row[c]) : ''}</td>`).join('')}
+            </tr>`;
+        }).join('');
+        if (tbody) tbody.innerHTML = html;
     }
     
     renderAddDataChoiceView() {
@@ -827,7 +968,7 @@ bindUploadStep2Events() {
         }
         
         // ✨ FIXED: Added event listener for the sheet selector dropdown
-        const sheetSelect = this.getElementSafe('wizardSheetSelect');
+        const sheetSelect = this.getElementSafe('wizardSheetSelect', true);
         if (sheetSelect) {
             sheetSelect.addEventListener('change', (e) => {
                 this.state.wizardState.sheet_name = e.target.value;
@@ -945,7 +1086,7 @@ renderUploadToTableStep3() {
     // Start the progress bar
     const completeProgress = this.showProgress(statusDiv, 'Analyzing file...');
 
-    const sheetSelect = this.getElementSafe('wizardSheetSelect');
+    const sheetSelect = this.getElementSafe('wizardSheetSelect', true);
     try {
         const result = await this.api.analyzeUpload(
             this.state.wizardState.temp_filename,
@@ -1032,32 +1173,49 @@ sanitizeMessage(msg) {
         try {
             const result = await this.api.getColumnsForTable(this.state.currentConnectionId, this.state.selectedTable);
             
+            // Store current PKs
+            this.state.currentPKs = Array.isArray(result.pks) ? result.pks : [];
+            const commonTypes = [
+                'VARCHAR(255)', 'TEXT', 'INTEGER', 'BIGINT', 'FLOAT', 'DECIMAL(10,2)', 'DATE', 'TIMESTAMP', 'BOOLEAN'
+            ];
+            const rowsHtml = result.columns.map(col => {
+                const allTypes = Array.from(new Set([String(col.type), ...commonTypes]));
+                const opts = allTypes.map(t => `<option value="${t}" ${String(col.type)===String(t)?'selected':''}>${t}</option>`).join('');
+                const isPK = this.state.currentPKs.includes(col.name);
+                const isAI = !!col.auto_increment;
+                const isNullable = (col.nullable !== false);
+                return `
+                    <tr data-col="${col.name}">
+                        <td class="align-middle"><code>${col.name}</code></td>
+                        <td><select class="form-select form-select-sm col-type" data-original="${String(col.type)}">${opts}</select></td>
+                        <td class="text-center"><input type="checkbox" class="form-check-input col-null" data-original="${isNullable?'true':'false'}" ${isNullable?'checked':''}></td>
+                        <td class="text-center"><input type="checkbox" class="form-check-input col-pk" ${isPK?'checked':''}></td>
+                        <td class="text-center"><input type="checkbox" class="form-check-input col-ai" data-original="${isAI?'true':'false'}" ${isAI?'checked':''}></td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-secondary rename-col-btn" data-column="${col.name}">Rename</button>
+                                <button class="btn btn-outline-danger delete-col-btn" data-column="${col.name}">Delete</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+
             container.innerHTML = `
-                <table class="table table-sm">
-                    <thead>
+                <div class="table-responsive">
+                  <table class="table table-sm align-middle">
+                    <thead class="table-light">
                         <tr>
-                            <th>Column Name</th>
-                            <th>Data Type</th>
-                            <th>Actions</th>
+                            <th>Column</th>
+                            <th style="width:220px">Data Type</th>
+                            <th class="text-center" style="width:110px">Nullable</th>
+                            <th class="text-center" style="width:120px">Primary Key</th>
+                            <th class="text-center" style="width:140px">Auto Increment</th>
+                            <th class="text-end" style="width:180px">Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        ${result.columns.map(col => `
-                            <tr>
-                                <td>${col.name}</td>
-                                <td><span class="badge bg-secondary">${col.type}</span></td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-primary rename-col-btn" data-column="${col.name}">
-                                        Rename
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-danger delete-col-btn" data-column="${col.name}">
-                                        Delete
-                                    </button>
-                                </td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+                    <tbody>${rowsHtml}</tbody>
+                  </table>
+                </div>
             `;
             
             // Add event listeners for the action buttons
@@ -1079,6 +1237,105 @@ sanitizeMessage(msg) {
         }
     }
 
+    planSchemaChanges() {
+        const container = this.getElementSafe('columnListContainer');
+        if (!container) return;
+        const rows = Array.from(container.querySelectorAll('tbody tr[data-col]'));
+        const typeChanges = [];
+        const pkSelected = [];
+        const aiChanges = [];
+        const nullChanges = [];
+
+        rows.forEach(tr => {
+            const name = tr.getAttribute('data-col');
+            const sel = tr.querySelector('.col-type');
+            const newType = sel?.value || '';
+            const origType = sel?.dataset.original || '';
+            if (newType && origType && newType.trim() !== origType.trim()) typeChanges.push({ column: name, from: origType, to: newType });
+            if (tr.querySelector('.col-pk')?.checked) pkSelected.push(name);
+            const ai = tr.querySelector('.col-ai');
+            if (ai) {
+                const original = (ai.dataset.original || 'unknown').toLowerCase();
+                const changed = (original === 'unknown') || (String(ai.checked) !== original);
+                if (changed) aiChanges.push({ column: name, enable: ai.checked });
+            }
+            const nul = tr.querySelector('.col-null');
+            if (nul) {
+                const originalN = (nul.dataset.original || 'true').toLowerCase();
+                if (String(nul.checked) !== originalN) nullChanges.push({ column: name, allow: !!nul.checked });
+            }
+        });
+
+        const planBox = this.getElementSafe('schemaPlanContainer');
+        const planSummary = this.getElementSafe('schemaPlanSummary');
+        const planDDL = this.getElementSafe('schemaPlanDDL');
+        if (!planBox || !planSummary || !planDDL) return;
+
+        const lines = [];
+        typeChanges.forEach(ch => lines.push(`Change type of ${ch.column} from ${ch.from} to ${ch.to}`));
+        const origPK = (this.state?.currentPKs || []).join(', ') || '(none)';
+        const nextPK = pkSelected.join(', ') || '(none)';
+        if (origPK !== nextPK) lines.push(`Set primary key to [${nextPK}] (was [${origPK}])`);
+        aiChanges.forEach(x => lines.push(`${x.enable ? 'Enable' : 'Disable'} AUTO INCREMENT on ${x.column}`));
+        nullChanges.forEach(x => lines.push(`${x.allow ? 'Allow' : 'Disallow'} NULL on ${x.column}`));
+
+        planSummary.innerHTML = lines.length ? ('- ' + lines.map(l => this.escapeHTML(l)).join('<br>- ')) : '<span class="text-muted">No changes detected.</span>';
+        const ddl = [];
+        typeChanges.forEach(ch => ddl.push(`ALTER TABLE ${this.state.selectedTable} ALTER COLUMN ${ch.column} TYPE ${ch.to};`));
+        if (origPK !== nextPK) ddl.push(`-- primary key will be updated`);
+        ddl.push(`-- auto increment will be toggled on selected columns`);
+        ddl.push(`-- nullability will be updated on selected columns`);
+        planDDL.textContent = ddl.join('\n');
+        planBox.style.display = '';
+    }
+
+    async applySchemaChanges() {
+        const container = this.getElementSafe('columnListContainer');
+        if (!container) return;
+        const rows = Array.from(container.querySelectorAll('tbody tr[data-col]'));
+        const typeChanges = [];
+        const pkSelected = [];
+        const aiChanges = [];
+        const nullChanges = [];
+
+        rows.forEach(tr => {
+            const name = tr.getAttribute('data-col');
+            const sel = tr.querySelector('.col-type');
+            const newType = sel?.value || '';
+            const origType = sel?.dataset.original || '';
+            if (newType && origType && newType.trim() !== origType.trim()) typeChanges.push({ column: name, to: newType });
+            if (tr.querySelector('.col-pk')?.checked) pkSelected.push(name);
+            const ai = tr.querySelector('.col-ai');
+            if (ai) {
+                const original = (ai.dataset.original || 'unknown').toLowerCase();
+                const changed = (original === 'unknown') || (String(ai.checked) !== original);
+                if (changed) aiChanges.push({ column: name, enable: ai.checked });
+            }
+            const nul = tr.querySelector('.col-null');
+            if (nul) {
+                const originalN = (nul.dataset.original || 'true').toLowerCase();
+                if (String(nul.checked) !== originalN) nullChanges.push({ column: name, allow: !!nul.checked });
+            }
+        });
+
+        try {
+            for (const ch of typeChanges) {
+                await this.api.modifyColumnType(this.state.currentConnectionId, this.state.selectedTable, ch.column, ch.to);
+            }
+            for (const nc of nullChanges) {
+                await this.api.setNullable(this.state.currentConnectionId, this.state.selectedTable, nc.column, nc.allow);
+            }
+            await this.api.setPrimaryKey(this.state.currentConnectionId, this.state.selectedTable, pkSelected);
+            for (const ai of aiChanges) {
+                await this.api.setAutoIncrement(this.state.currentConnectionId, this.state.selectedTable, ai.column, ai.enable);
+            }
+            this.showError('Schema changes applied successfully');
+            await this.handleModifySchema();
+        } catch (e) {
+            this.showError(`Failed to apply changes: ${e.message}`);
+        }
+    }
+
     showAddColumnModal() {
         const tableNameEl = this.getElementSafe('addColumnTableName');
         if (tableNameEl) tableNameEl.textContent = this.state.selectedTable;
@@ -1088,6 +1345,9 @@ sanitizeMessage(msg) {
 
         const colTypeEl = this.getElementSafe('newColumnType');
         if (colTypeEl) colTypeEl.value = 'VARCHAR(255)';
+
+        const nullableEl = this.getElementSafe('newColumnNullable');
+        if (nullableEl) nullableEl.checked = true; // default allow NULL
 
         if (this.modals.addColumn) this.modals.addColumn.show();
     }
@@ -1105,25 +1365,40 @@ sanitizeMessage(msg) {
     async handleAddColumn() {
         const columnNameEl = this.getElementSafe('newColumnName');
         const columnTypeEl = this.getElementSafe('newColumnType');
-
+        const columnNullableEl = this.getElementSafe('newColumnNullable');
         if (!columnNameEl || !columnTypeEl) {
             this.showError("Modal elements not found.");
             return;
         }
 
-        const columnName = columnNameEl.value;
-        const columnType = columnTypeEl.value;
-        
+        const columnName = (columnNameEl.value || '').trim();
+        const columnType = (columnTypeEl.value || '').trim();
+        const wantPK = !!this.getElementSafe('newColumnPK')?.checked;
+        const wantAI = !!this.getElementSafe('newColumnAI')?.checked;
+        const allowNull = columnNullableEl ? !!columnNullableEl.checked : true;
+
         if (!columnName) {
             this.showError('Column name is required');
             return;
         }
-        
         try {
-            await this.api.addColumn(this.state.currentConnectionId, this.state.selectedTable, columnName, columnType);
-            if (this.modals.addColumn) this.modals.addColumn.hide();
+            await this.api.addColumn(this.state.currentConnectionId, this.state.selectedTable, columnName, columnType, allowNull);
+            if (wantPK) {
+                try {
+                    const meta = await this.api.getColumnsForTable(this.state.currentConnectionId, this.state.selectedTable);
+                    const currentPKs = Array.isArray(meta.pks) ? meta.pks : [];
+                    const nextPKs = Array.from(new Set([...currentPKs, columnName]));
+                    await this.api.setPrimaryKey(this.state.currentConnectionId, this.state.selectedTable, nextPKs);
+                } catch (_) {}
+            }
+            if (wantAI) {
+                try {
+                    await this.api.setAutoIncrement(this.state.currentConnectionId, this.state.selectedTable, columnName, true);
+                } catch (_) {}
+            }
+            if (this.modals.addColumn) this.hideModalSafely(this.modals.addColumn, 'addColumnModal');
             this.showError('Column added successfully');
-            this.handleModifySchema(); // Refresh the column list
+            this.handleModifySchema();
         } catch (error) {
             this.showError(`Failed to add column: ${error.message}`);
         }
@@ -1138,8 +1413,14 @@ sanitizeMessage(msg) {
             return;
         }
 
-        const oldName = oldNameEl.value;
-        const newName = newNameEl.value;
+        const oldName = (oldNameEl.value || '').trim();
+        const newName = (newNameEl.value || '').trim();
+        // No-op if unchanged
+        if (oldName === newName) {
+            if (this.modals.renameColumn) this.hideModalSafely(this.modals.renameColumn, 'renameColumnModal');
+            this.showError('Column name unchanged');
+            return;
+        }
         
         if (!newName) {
             this.showError('New column name is required');
@@ -1148,7 +1429,7 @@ sanitizeMessage(msg) {
         
         try {
             await this.api.renameColumn(this.state.currentConnectionId, this.state.selectedTable, oldName, newName);
-            if (this.modals.renameColumn) this.modals.renameColumn.hide();
+            if (this.modals.renameColumn) this.hideModalSafely(this.modals.renameColumn, 'renameColumnModal');
             this.showError('Column renamed successfully');
             this.handleModifySchema(); // Refresh the column list
         } catch (error) {
@@ -1177,7 +1458,7 @@ sanitizeMessage(msg) {
                 newType
             );
             this.showError(`Column ${columnName} type updated successfully`);
-            if (this.modals.modifySchema) this.modals.modifySchema.hide();
+            if (this.modals.modifySchema) this.hideModalSafely(this.modals.modifySchema, 'modifySchemaModal');
         } catch(error) {
             this.showError(`Failed to update column type: ${error.message}`);
         }
@@ -1278,7 +1559,7 @@ sanitizeMessage(msg) {
             if (!password) return;
             try {
                 await callback(password);
-                if (this.modals.passwordConfirm) this.modals.passwordConfirm.hide();
+                if (this.modals.passwordConfirm) this.hideModalSafely(this.modals.passwordConfirm, 'passwordConfirmModal');
             } catch (error) {
                 const confirmErrorEl = this.getElementSafe('passwordConfirmError');
                 if (confirmErrorEl) {
@@ -1410,10 +1691,10 @@ class ApiService {
         });
     }
 
-    addColumn(connectionId, tableName, columnName, columnType) {
+    addColumn(connectionId, tableName, columnName, columnType, allowNull = true) {
         return this.fetch('/api/data/add-column/', {
             method: 'POST',
-            body: { connection_id: connectionId, table_name: tableName, column_name: columnName, column_type: columnType }
+            body: { connection_id: connectionId, table_name: tableName, column_name: columnName, column_type: columnType, allow_null: !!allowNull }
         });
     }
 
@@ -1435,6 +1716,27 @@ class ApiService {
         return this.fetch('/api/data/modify-column-type/', {
             method: 'POST',
             body: { connection_id: connectionId, table_name: tableName, column_name: columnName, new_type: newType }
+        });
+    }
+    
+    setPrimaryKey(connectionId, tableName, columns) {
+        return this.fetch('/api/data/set-primary-key/', {
+            method: 'POST',
+            body: { connection_id: connectionId, table_name: tableName, columns }
+        });
+    }
+    
+    setAutoIncrement(connectionId, tableName, columnName, enable) {
+        return this.fetch('/api/data/set-auto-increment/', {
+            method: 'POST',
+            body: { connection_id: connectionId, table_name: tableName, column_name: columnName, enable: !!enable }
+        });
+    }
+    
+    setNullable(connectionId, tableName, columnName, allowNull) {
+        return this.fetch('/api/data/set-nullable/', {
+            method: 'POST',
+            body: { connection_id: connectionId, table_name: tableName, column_name: columnName, allow_null: !!allowNull }
         });
     }
     
@@ -1465,9 +1767,17 @@ class ApiService {
                 connection_id: connectionId,
                 table_name: tableName,
                 temp_filename: tempFilename,
+                sheet_name: this.state?.wizardState?.sheet_name || null,
                 upload_method: uploadMethod,
                 mapping: mapping
             }
+        });
+    }
+
+    setDefaultConnection(connectionId) {
+        return this.fetch('/api/user/set-default-connection/', {
+            method: 'POST',
+            body: { connection_id: connectionId }
         });
     }
     
@@ -1538,3 +1848,5 @@ document.addEventListener('DOMContentLoaded', () => {
     app.init();
     window.dataManagementApp = app;
 });
+
+

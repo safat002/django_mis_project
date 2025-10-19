@@ -1,59 +1,53 @@
-<div class="modal fade" id="dataContextModal" tabindex="-1" aria-labelledby="dataContextModalLabel" aria-hidden="true">
-  <div class="modal-dialog modal-lg">
+<div class="modal fade" id="dataContextModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="dataContextModalLabel">Configure Dashboard Data Context</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h5 class="modal-title"><i class="bi bi-database-gear me-2"></i>Data Context</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
+
       <div class="modal-body">
-        <div class="mb-4">
-          <h6>1. Select Data Source</h6>
-          <select class="form-select" id="data-context-connection-select">
-            <option selected disabled>Choose a connection...</option>
-            </select>
-        </div>
-
-        <div class="mb-4">
-          <h6>2. Select Tables</h6>
-          <div id="data-context-tables-list" class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
-            <p class="text-muted small">Please select a data source first.</p>
-          </div>
-        </div>
-
+        <!-- 1) Connection -->
         <div class="mb-3">
-    <h6>3. Define Joins (Coming Soon)</h6>
-    <div id="data-context-joins-list" class="text-muted small">
-        <p>After selecting tables, you will be able to define joins here.</p>
-    </div>
-</div>
+          <label class="form-label">Connection</label>
+          <select id="data-context-connection-select" class="form-select"></select>
+          <div class="form-text">Choose a connection you have access to.</div>
+        </div>
 
-    <div class="mb-3">
-      <div class="d-flex justify-content-between align-items-center">
-          <h6>3. Define Joins</h6>
-          <button class="btn btn-sm btn-outline-primary" id="add-join-btn">
-              <i class="bi bi-plus"></i> Add Join
-          </button>
-      </div>
-      <div id="data-context-joins-list" class="mt-2">
+        <!-- 2) Tables -->
+        <div class="mb-3">
+          <label class="form-label">Tables (permitted)</label>
+          <div id="data-context-tables-list" class="row row-cols-2 row-cols-md-3 g-2">
+            <!-- checkboxes rendered here -->
           </div>
-      <div id="new-join-form" class="p-3 border rounded mt-3 d-none">
-          <div class="row g-2 align-items-center">
-              <div class="col"><select class="form-select form-select-sm" id="join-left-table"></select></div>
-              <div class="col"><select class="form-select form-select-sm" id="join-left-column"></select></div>
-              <div class="col-auto">=</div>
-              <div class="col"><select class="form-select form-select-sm" id="join-right-table"></select></div>
-              <div class="col"><select class="form-select form-select-sm" id="join-right-column"></select></div>
-              <div class="col-auto">
-                  <button class="btn btn-sm btn-success" id="save-join-btn">Save</button>
-                  <button class="btn btn-sm btn-secondary" id="cancel-join-btn">Cancel</button>
-              </div>
+        </div>
+
+        <hr>
+
+        <!-- 3) Joins -->
+        <div class="d-flex align-items-center justify-content-between">
+          <h6 class="mb-0">Join Suggestions</h6>
+          <div class="d-flex gap-2">
+            <button id="btnSuggestJoins" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-diagram-3 me-1"></i>Suggest Joins
+            </button>
+            <button id="btnOpenJoinBuilder" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-pencil-square me-1"></i>Open Visual Join Builder
+            </button>
           </div>
+        </div>
+
+        <div id="join-suggestions" class="mt-3">
+          <div class="text-muted small">No suggestions yet.</div>
+        </div>
       </div>
-    </div>
-      </div>
+
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="saveDataContextBtn">Save Context</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button id="saveDataContextBtn" class="btn btn-primary">
+            <i class="bi bi-save me-1"></i>Save Context
+        </button>
+
       </div>
     </div>
   </div>

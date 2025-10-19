@@ -310,7 +310,7 @@ function saveDashboardConfig() {
         };
         // Basic validation
         if (!newJoin.left_column || !newJoin.right_column) {
-            alert('Please select columns for the join.');
+            showError('Please select columns for the join.');
             return;
         }
         AppState.savedContext.joins.push(newJoin);
@@ -380,7 +380,7 @@ function saveDashboardConfig() {
         const selectedTables = Array.from(document.querySelectorAll('#data-context-tables-list input:checked')).map(input => input.value);
 
         if (!connectionId || selectedTables.length === 0) {
-            alert('Please select a connection and at least one table.');
+            showError('Please select a connection and at least one table.');
             return;
         }
 
@@ -394,7 +394,7 @@ function saveDashboardConfig() {
             });
             const result = await response.json();
         if (result.success) {
-            alert('Data context saved!');
+            showSuccess('Data context saved!');
             const modal = bootstrap.Modal.getInstance(document.getElementById('dataContextModal'));
             modal.hide();
 
@@ -404,7 +404,7 @@ function saveDashboardConfig() {
             throw new Error(result.error);
         }
     } catch (error) {
-        alert(`Failed to save: ${error.message}`);
+        showError(`Failed to save: ${error.message}`);
     }
 }
 
@@ -644,7 +644,7 @@ function initializeGlobalFilterModal() {
         };
 
         if (!newFilter.field || !newFilter.value) {
-            alert('Please select a field and enter a value.');
+            showError('Please select a field and enter a value.');
             return;
         }
 
@@ -693,7 +693,7 @@ function initializeExportModal() {
         } else if (format === 'csv') {
             const widgetId = widgetSelect.value;
             if (!widgetId) {
-                alert('Please select a widget to export.');
+                showError('Please select a widget to export.');
                 return;
             }
             exportService.exportWidgetToCSV(widgetId, filename);
