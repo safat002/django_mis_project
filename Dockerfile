@@ -16,11 +16,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy project
 COPY . /app/
 
-# Run collectstatic
-RUN python manage.py collectstatic --noinput
+# Make entrypoint executable
+RUN chmod +x docker/entrypoint.sh
 
 # Expose the port the app runs on
 EXPOSE 8000
 
-# Run the application using the correct project name
+ENTRYPOINT ["docker/entrypoint.sh"]
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "django_mis_project.wsgi:application"]

@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django
+db.sqlite3
+test_db.sqlite3
+local_data.db
+mis_db.db
+django.log
+logs/
+media/
+staticfiles/
+
+# Environment & secrets
+.env
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Generated
+*.log
+*.tmp
+*.bak
+
+# Tooling
+.codex/
+.gemini/
